@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<title>Newton's Corner</title>
+<meta name="description" content="Newton's Corner: gratis natuurkundespellen die je in je browser speelt, over onderwerpen als beweging en krachten. Gemaakt door leerlingen als profielwerkstuk.">
+</head>
+<body data-page="home">
+<a class="skip" href="#main">Naar de inhoud</a>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html" aria-label="Newton's Corner, naar de voorpagina"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 16l-6 3-1-6" stroke="#e8392f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="21" r="16" fill="#3f63f0" stroke="#fff" stroke-width="2"/><path d="M8 15Q23 5 38 15" stroke="#e8392f" stroke-width="4.5" fill="none"/><ellipse cx="25" cy="21" rx="3.6" ry="4.3" fill="#fff"/><ellipse cx="33" cy="21" rx="3.6" ry="4.3" fill="#fff"/><circle cx="26.3" cy="21.6" r="1.9" fill="#14224a"/><circle cx="34.3" cy="21.6" r="1.9" fill="#14224a"/><path d="M25 29q4.5 3.5 9 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b>Newton's Corner</b></a>
+  <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Menu openen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="nav" id="nav" aria-label="Hoofdmenu">
+    <a href="index.html" data-p="home">Home</a>
+    <a href="spellen.html" data-p="spellen">Spellen</a>
+    <a href="over.html" data-p="over">Over</a>
+    <a class="btn primary sm" id="navPlay" href="spellen.html">Nu spelen</a>
+  </nav>
+</div></header>
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <div class="fadein">
+      <h1>Natuurkunde die je speelt</h1>
+      <p class="lead">Newton's Corner is een verzameling natuurkundespellen die je gewoon in je browser speelt. Van beweging tot krachten: je probeert iets uit, ziet wat er gebeurt en ontdekt zo hoe natuurkunde werkt.</p>
+      <div class="cta"><a class="btn primary" id="heroPlay" href="spellen.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg><span>Nu spelen</span></a><a class="btn ghost" href="spellen.html">Alle spellen</a></div>
+      <div class="facts"><span><b id="factGames">1</b> spel<span id="factPl"></span></span><span><b>0</b> installatie nodig</span><span><b>100%</b> gratis</span></div>
+    </div>
+    <div class="sheet fadein" aria-hidden="true"><div class="tape"></div>
+      <svg viewBox="0 0 640 440" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <pattern id="sq" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce6f5" stroke-width="1"/></pattern>
+          <radialGradient id="ballg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8aa3ff"/><stop offset=".5" stop-color="#3a5cf0"/><stop offset="1" stop-color="#1a2e9a"/></radialGradient>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16824a"/></marker>
+          <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d4372c"/></marker>
+          <marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2448cf"/></marker>
+          <marker id="ahk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14224a"/></marker>
+          <path id="arc" d="M290 362 Q445 -140 600 362"/>
+        </defs>
+        <rect width="640" height="440" fill="#fff"/><rect width="640" height="440" fill="url(#sq)"/>
+        <path d="M46 0V440" stroke="#ef8a84" stroke-width="2"/>
+        <path d="M60 384H630" stroke="#14224a" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#14224a" stroke-opacity=".35" stroke-width="2"><path d="M80 386l-10 12"/><path d="M102 386l-10 12"/><path d="M124 386l-10 12"/><path d="M146 386l-10 12"/><path d="M168 386l-10 12"/><path d="M190 386l-10 12"/><path d="M212 386l-10 12"/><path d="M234 386l-10 12"/><path d="M256 386l-10 12"/><path d="M278 386l-10 12"/><path d="M300 386l-10 12"/><path d="M322 386l-10 12"/><path d="M344 386l-10 12"/><path d="M366 386l-10 12"/><path d="M388 386l-10 12"/><path d="M410 386l-10 12"/><path d="M432 386l-10 12"/><path d="M454 386l-10 12"/><path d="M476 386l-10 12"/><path d="M498 386l-10 12"/><path d="M520 386l-10 12"/><path d="M542 386l-10 12"/><path d="M564 386l-10 12"/><path d="M586 386l-10 12"/><path d="M608 386l-10 12"/><path d="M630 386l-10 12"/></g>
+        <!-- slinger -->
+        <path d="M100 34H210" stroke="#14224a" stroke-width="4" stroke-linecap="round"/>
+        <g>
+          <path d="M155 36V196" stroke="#14224a" stroke-width="2"/><circle cx="155" cy="208" r="16" fill="#ffdf3d" stroke="#14224a" stroke-width="2.5"/>
+          <animateTransform attributeName="transform" type="rotate" values="-24 155 36;24 155 36;-24 155 36" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
+        </g>
+        <path d="M155 40V230" stroke="#4a5a80" stroke-width="1.5" stroke-dasharray="4 5"/>
+        <text x="190" y="126" font-family="Kalam, cursive" font-weight="700" font-size="19" fill="#d4372c">slinger</text>
+        <!-- vrijlichaamsdiagram -->
+        <rect x="104" y="318" width="76" height="66" rx="4" fill="#e8eeff" stroke="#14224a" stroke-width="2.5"/>
+        <g stroke-width="4" stroke-linecap="round" fill="none">
+          <path d="M142 318V262" stroke="#16824a" marker-end="url(#ah)"/>
+          <path d="M142 351V428" stroke="#d4372c" marker-end="url(#ahr)"/>
+          <path d="M180 351H252" stroke="#2448cf" marker-end="url(#ahb)"/>
+          <path d="M104 351H66" stroke="#14224a" marker-end="url(#ahk)"/>
+        </g>
+        <g font-family="Kalam, cursive" font-weight="700" font-size="20"><text x="150" y="272" fill="#16824a">F<tspan font-size="13" dy="5">n</tspan></text><text x="150" y="426" fill="#d4372c">F<tspan font-size="13" dy="5">z</tspan></text><text x="228" y="340" fill="#2448cf">F</text><text x="62" y="340" fill="#14224a">F<tspan font-size="13" dy="5">w</tspan></text></g>
+        <!-- worp -->
+        <use href="#arc" fill="none" stroke="#4a5a80" stroke-width="2.5" stroke-dasharray="8 7"/>
+        <g fill="none" stroke="#3a5cf0" stroke-opacity=".35" stroke-width="2"><circle cx="330" cy="248" r="17"/><circle cx="370" cy="166" r="17"/><circle cx="410" cy="124" r="17"/></g>
+        <text x="318" y="300" font-family="Kalam, cursive" font-weight="700" font-size="19" fill="#d4372c">worp</text>
+        <rect x="574" y="362" width="52" height="10" fill="#ffdf3d" stroke="#14224a" stroke-width="2"/>
+        <g transform="rotate(4 565 62)"><rect x="498" y="22" width="134" height="80" rx="4" fill="#ffe25a"/><path d="M498 22h134v10H498z" fill="#ffd21f"/><text x="565" y="66" text-anchor="middle" font-family="Kalam, cursive" font-weight="700" font-size="28" fill="#14224a">F = m · a</text><text x="565" y="90" text-anchor="middle" font-family="Kalam, cursive" font-size="16" fill="#4a5a80">2e wet van Newton</text></g>
+        <g><g transform="translate(0,-20)">
+          <path d="M0 22V64" stroke="#d4372c" stroke-width="3.5" stroke-linecap="round" marker-end="url(#ahr)"/>
+          <path d="M-15 -8l-10 3-2-8" stroke="#e8392f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><animateTransform attributeName="transform" type="rotate" values="-6 -15 -8;6 -15 -8;-6 -15 -8" dur=".5s" repeatCount="indefinite"/></path>
+          <circle r="20" fill="url(#ballg)" stroke="#0d1a52" stroke-width="2.2"/>
+          <path d="M-19 -9Q0 -22 19 -9" stroke="#e8392f" stroke-width="6" fill="none"/>
+          <ellipse cx="2" cy="-1" rx="4.5" ry="5.6" fill="#fff" stroke="#0d1a52" stroke-width="1"/><ellipse cx="11" cy="-1" rx="4.5" ry="5.6" fill="#fff" stroke="#0d1a52" stroke-width="1"/>
+          <circle cx="3.8" cy="0" r="2.5" fill="#0d1a52"/><circle cx="12.8" cy="0" r="2.5" fill="#0d1a52"/>
+          <path d="M1 9q6 7 13 0" fill="#0d1a52"/>
+        </g><animateMotion dur="3.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#arc"/></animateMotion></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="featTitle">
+  <div class="wrap">
+    <div class="sec-head"><div><h2 id="featTitle">Uitgelicht</h2><p>Het spel dat we nu het liefst door iedereen laten spelen.</p></div></div>
+    <div id="featured"><div class="panel empty"><b>Spellen laden…</b>Even geduld.</div></div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0" aria-labelledby="newTitle">
+  <div class="wrap">
+    <div class="sec-head"><div><h2 id="newTitle">Alle spellen</h2><p>Elk spel draait in je browser, op een laptop, tablet of telefoon. Je hebt geen account nodig en er hoeft niets geïnstalleerd te worden.</p></div><a class="btn" href="spellen.html">Bekijk alles</a></div>
+    <div class="grid" id="latest"></div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0" aria-labelledby="whyTitle">
+  <div class="wrap">
+    <div class="sec-head"><div><h2 id="whyTitle">Waarom leren met games?</h2><p>Natuurkunde gaat over wat je om je heen ziet gebeuren. In een spel zie je het gebeuren, en jij bepaalt wat er gebeurt.</p></div></div>
+    <div class="why">
+      <div class="panel"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#e8eeff"/><rect x="22" y="26" width="20" height="16" rx="2" fill="#fff" stroke="#14224a" stroke-width="2.5"/><path d="M32 26V12M32 42v12M42 34h12M22 34H11" stroke-width="3.5" stroke-linecap="round" fill="none" stroke="#2448cf"/><path d="M28 16l4-5 4 5M28 50l4 5 4-5M50 30l5 4-5 4M15 30l-5 4 5 4" stroke="#2448cf" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Je ziet wat je leert</h3><p>Een game maakt natuurkunde zichtbaar. Krachten, snelheden en grafieken bewegen mee met wat er op het scherm gebeurt, en daardoor snap je de onderwerpen beter.</p></div>
+      <div class="panel"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#fff4c2"/><circle cx="32" cy="32" r="18" fill="#ffdf3d" stroke="#14224a" stroke-width="3"/><circle cx="25.5" cy="28" r="2.6" fill="#14224a"/><circle cx="38.5" cy="28" r="2.6" fill="#14224a"/><path d="M23 36q9 9 18 0" stroke="#14224a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><h3>Leren wordt leuker</h3><p>Een level halen, een spook verslaan of een ster verdienen: met een spel voelt natuurkunde minder als huiswerk en meer als een uitdaging.</p></div>
+      <div class="panel"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#e3f6ea"/><path d="M32 12l5.6 11.6 12.7 1.6-9.4 8.8 2.5 12.6L32 40.4l-11.4 6.2 2.5-12.6-9.4-8.8 12.7-1.6z" fill="#ffdf3d" stroke="#14224a" stroke-width="2.5" stroke-linejoin="round"/></svg><h3>Zin om te oefenen</h3><p>Nog één keer proberen, nog één level verder. Een game motiveert je om natuurkunde vaker te oefenen, gewoon omdat je wilt winnen.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0" aria-label="Ons onderzoek">
+  <div class="wrap">
+    <div class="quote"><div class="mark" aria-hidden="true">?</div><div><small>De onderzoeksvraag van ons profielwerkstuk</small><blockquote id="question">Kun je met een game beter leren dan met een klassiek lesboek?</blockquote><a class="btn primary" href="over.html">Lees meer over ons onderzoek</a></div></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><div class="wrap">
+  <div><a class="logo" href="index.html"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 16l-6 3-1-6" stroke="#e8392f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="21" r="16" fill="#3f63f0" stroke="#fff" stroke-width="2"/><path d="M8 15Q23 5 38 15" stroke="#e8392f" stroke-width="4.5" fill="none"/><ellipse cx="25" cy="21" rx="3.6" ry="4.3" fill="#fff"/><ellipse cx="33" cy="21" rx="3.6" ry="4.3" fill="#fff"/><circle cx="26.3" cy="21.6" r="1.9" fill="#14224a"/><circle cx="34.3" cy="21.6" r="1.9" fill="#14224a"/><path d="M25 29q4.5 3.5 9 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b>Newton's Corner</b></a><p style="margin-top:12px">Natuurkunde die je speelt. Gratis spellen in je browser, gemaakt door leerlingen voor hun profielwerkstuk.</p></div>
+  <div><h3>Ontdek</h3><ul><li><a href="spellen.html">Alle spellen</a></li><li><a href="over.html">Over ons onderzoek</a></li><li><a href="over.html#docenten">Voor docenten</a></li></ul></div>
+  <div><h3>Voor het team</h3><ul><li><a href="beheer.html">Beheer</a></li><li><a href="https://github.com" id="ghLink" rel="noopener">GitHub</a></li></ul></div>
+  <div class="bottom"><span>© <span id="year">2026</span> Newton's Corner</span><span id="footSchool"></span></div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

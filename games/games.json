@@ -1,0 +1,50 @@
+[
+  {
+    "id": "spookrit",
+    "title": "Spookrit",
+    "tagline": "Race tegen een spook dat je alleen via grafieken kunt zien.",
+    "description": "Spookrit is een game over hoofdstuk 2 Beweging. In vijf werelden oefen je de gemiddelde snelheid, versnelling, het (x,t)-diagram, het (v,t)-diagram en de oppervlaktemethode. Daarna wacht de boss, die je alleen verslaat als je al zijn grafieken goed leest.\n\nElk level heeft telkens andere getallen, dus je kunt blijven oefenen zonder dat het saai wordt. Na elke poging zie je de uitwerking volgens het stappenplan.",
+    "howto": "Kies op de kaart een wereld en een level. Lees de opdracht, reken uit wat je moet invullen en druk op Start. Haal je het level, dan krijg je sterren en gaat het volgende level open.\n\nIn De Schaduw bestuur je de bal zelf met de pijltjestoetsen of de knoppen Gas en Rem. In De Spits druk je op REM (of de spatiebalk) zodra het hert verschijnt.",
+    "subject": "Natuurkunde",
+    "level": "Klas 3",
+    "topics": [
+      "Beweging",
+      "Snelheid",
+      "Versnelling",
+      "(x,t)-diagram",
+      "(v,t)-diagram",
+      "Remweg"
+    ],
+    "makers": "",
+    "added": "2026-12-11",
+    "cover": "games/spookrit/cover.svg",
+    "color": "#2448cf",
+    "featured": true,
+    "order": 1,
+    "entry": "games/spookrit/index.html"
+  },
+  {
+    "id": "newtons-ball",
+    "title": "Newton's Ball",
+    "tagline": "Lanceer de bal en ontdek hoe zwaartekracht, normaalkracht en wrijving werken.",
+    "description": "Newton's Ball is het spel uit ons profielwerkstuk. Je sleept de bal weg en lanceert hem over hellingen, bewegende balken en bouncepads naar het portaal. Pijlen laten steeds zien welke krachten er op de bal werken, zoals de zwaartekracht, de normaalkracht en de wrijvingskracht.\n\nTussendoor beantwoord je vragen over die krachten. Er zijn 20 levels, met spikes, lava, zaagbladen, ijs, liften en valbruggen, en als laatste de finale. Met de munten die je verzamelt kun je in de shop iets kopen.",
+    "howto": "Sleep vanaf de bal en laat los om te schieten. Hoe verder je sleept, hoe harder de bal gaat.\n\nShift = remmen, Spatie = pauze, R = bal terug naar het begin, N en B = volgend en vorig level, Tab = vraag overslaan.",
+    "subject": "Natuurkunde",
+    "level": "",
+    "topics": [
+      "Krachten",
+      "Vectoren",
+      "Zwaartekracht",
+      "Normaalkracht",
+      "Wrijving"
+    ],
+    "makers": "",
+    "added": "2026-12-11",
+    "cover": "games/newtons-ball/cover.jpg",
+    "coverAuto": false,
+    "color": "#e07a00",
+    "featured": false,
+    "order": 2,
+    "entry": "games/newtons-ball/index.html"
+  }
+]

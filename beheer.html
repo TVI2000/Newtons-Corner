@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<title>Beheer · Newton's Corner</title>
+<meta name="robots" content="noindex">
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:24px}
+.tab{min-height:48px;padding:0 18px;border:0;background:transparent;color:var(--soft);font:700 16px "Atkinson Hyperlegible",sans-serif;cursor:pointer;border-radius:10px 10px 0 0;position:relative;top:2px;border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--yellow);background:var(--paper)}
+.tab:hover{color:var(--ink)}
+.conn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:15px;margin-top:16px}
+.conn i{width:10px;height:10px;border-radius:50%;background:#ff8476;display:inline-block}
+.conn.ok i{background:#64e19d}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.box{padding:22px 24px}
+.box h2{font-size:30px;margin-bottom:6px}
+.box>p.sub{color:var(--soft);margin:0 0 16px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.fgrid .full{grid-column:1/-1}
+@media (max-width:600px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.fld label,.fld .lab{display:block;font-weight:700;margin-bottom:5px}
+.fld small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.inp{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:16px "Atkinson Hyperlegible",sans-serif;padding:10px 12px}
+textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
+.inp:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.inp.bad{border-color:var(--red)}
+.req{color:var(--red)}
+.pw{display:flex;gap:8px}
+.check{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--blue)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2.5px dashed var(--grid2);border-radius:16px;padding:34px 20px;background:color-mix(in srgb,var(--blue) 4%,var(--paper));cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,var(--paper))}
+.drop b{font:700 24px Kalam,cursive}
+.drop small{color:var(--soft)}
+.zipinfo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--tint);border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:12px;padding:12px 14px;margin-top:12px}
+.zipinfo b{font-weight:700}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:40px;height:40px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--line);cursor:pointer}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.note{border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:15px;border:1.5px solid var(--line);background:var(--paper)}
+.note.err{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 6%,var(--paper))}
+.note.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 8%,var(--paper))}
+.note.warn{border-color:#c98a00;background:color-mix(in srgb,#ffdf3d 14%,var(--paper))}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft)}
+.steps li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.busy{color:var(--ink);font-weight:700}
+.steps li.busy::before{border-color:var(--blue);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px var(--paper)}
+.steps li.fail::before{background:var(--red);border-color:var(--red)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.preview{position:sticky;top:90px}
+.preview .lab{font-weight:700;margin-bottom:8px;color:var(--soft)}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rowg{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
+.rowg.gone{opacity:.45;border-style:dashed}
+.rowg img{width:96px;aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.rowg h3{font:700 22px/1.1 Kalam,cursive}
+.rowg small{color:var(--soft)}
+.rowg .ra{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ib{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.ib:hover{border-color:var(--ink)}
+.ib[aria-pressed=true]{background:var(--yellow);border-color:#14224a;color:#14224a}
+.ib svg{width:20px;height:20px}
+@media (max-width:640px){.rowg{grid-template-columns:72px minmax(0,1fr)}.rowg img{width:72px}.rowg .ra{grid-column:1/-1;justify-content:flex-start}}
+.ov{position:fixed;inset:0;z-index:40;background:rgba(6,14,32,.6);display:grid;place-items:center;padding:16px}
+.dlg{width:min(100%,560px);padding:24px}
+.dlg.big{width:min(100%,1100px);padding:14px}
+.dlg.big iframe{width:100%;height:min(78vh,820px);border:0;border-radius:12px;background:#fff;display:block}
+.dlg h2{font-size:30px;margin-bottom:8px}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 6px 12px}
+.dhead h2{margin:0}
+details.help{margin-top:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 16px;background:var(--paper)}
+details.help summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center}
+details.help ol{margin:0 0 16px;padding-left:20px;display:grid;gap:6px}
+code{background:color-mix(in srgb,var(--blue) 10%,var(--paper));padding:1px 6px;border-radius:6px;font-size:.92em;overflow-wrap:anywhere}
+</style>
+</head>
+<body data-page="beheer">
+<a class="skip" href="#main">Naar de inhoud</a>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html" aria-label="Newton's Corner, naar de voorpagina"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 16l-6 3-1-6" stroke="#e8392f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="21" r="16" fill="#3f63f0" stroke="#fff" stroke-width="2"/><path d="M8 15Q23 5 38 15" stroke="#e8392f" stroke-width="4.5" fill="none"/><ellipse cx="25" cy="21" rx="3.6" ry="4.3" fill="#fff"/><ellipse cx="33" cy="21" rx="3.6" ry="4.3" fill="#fff"/><circle cx="26.3" cy="21.6" r="1.9" fill="#14224a"/><circle cx="34.3" cy="21.6" r="1.9" fill="#14224a"/><path d="M25 29q4.5 3.5 9 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b>Newton's Corner</b></a>
+  <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Menu openen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="nav" id="nav" aria-label="Hoofdmenu">
+    <a href="index.html" data-p="home">Home</a>
+    <a href="spellen.html" data-p="spellen">Spellen</a>
+    <a href="over.html" data-p="over">Over</a>
+    <a class="btn primary sm" id="navPlay" href="spellen.html">Nu spelen</a>
+  </nav>
+</div></header>
+<main id="main">
+<section class="page-hero"><div class="wrap"><h1>Beheer</h1><p>Voeg spellen toe, pas ze aan en beheer de site. Alles wat je hier publiceert, staat na ongeveer een minuut online.</p><div class="conn" id="conn"><i></i><span>Niet verbonden met GitHub</span></div></div></section>
+<section class="sec" style="padding-top:28px"><div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Beheeronderdelen">
+    <button class="tab" role="tab" id="t-add" aria-controls="p-add" aria-selected="true">Spel toevoegen</button>
+    <button class="tab" role="tab" id="t-list" aria-controls="p-list" aria-selected="false">Spellen beheren</button>
+    <button class="tab" role="tab" id="t-site" aria-controls="p-site" aria-selected="false">Site</button>
+    <button class="tab" role="tab" id="t-conn" aria-controls="p-conn" aria-selected="false">Verbinding</button>
+  </div>
+
+  <!-- spel toevoegen -->
+  <div role="tabpanel" id="p-add" aria-labelledby="t-add">
+    <div class="two">
+      <div class="panel box">
+        <h2 id="addTitle">Nieuw spel</h2><p class="sub" id="addSub">Upload je spel als zip-bestand. In de zip moet een <code>index.html</code> zitten (of één ander HTML-bestand) met alles wat het spel nodig heeft.</p>
+        <label class="drop" id="drop" for="zipIn"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9"/><path d="M8 30v8h32v-8"/></svg><b id="dropT">Sleep je zip hierheen</b><small id="dropS">of klik om een bestand te kiezen</small></label>
+        <input type="file" id="zipIn" accept=".zip,application/zip" class="sr">
+        <details class="help"><summary>Een Unity-spel uploaden</summary><ol><li>Kies in Unity bij <b>File → Build Settings</b> het platform <b>WebGL</b>.</li><li>Zet bij <b>Player Settings → Publishing Settings</b> de <b>Compression Format</b> op <b>Gzip</b> en vink <b>Decompression Fallback</b> aan. Anders laadt het spel niet op GitHub Pages.</li><li>Bouw het spel en zip de hele buildmap (met <code>index.html</code>, <code>Build</code> en <code>TemplateData</code>).</li><li>Upload die zip hier. Proefspelen werkt niet bij Unity-spellen; na het publiceren speel je het gewoon op de site.</li></ol></details>
+        <div class="zipinfo" id="zipInfo" hidden></div>
+        <div class="note err" id="zipErr" hidden></div>
+        <form id="form" novalidate style="margin-top:20px">
+          <div class="fgrid">
+            <div class="fld"><label for="f-title">Titel <span class="req">*</span></label><input class="inp" id="f-title" maxlength="60" required></div>
+            <div class="fld"><label for="f-id">Adres van het spel</label><input class="inp" id="f-id" maxlength="40" pattern="[a-z0-9-]+" spellcheck="false"><small id="idHelp">Komt in de link: spel.html?id=…</small></div>
+            <div class="fld full"><label for="f-tagline">Korte zin <span class="req">*</span></label><input class="inp" id="f-tagline" maxlength="110" placeholder="Waar gaat het spel over, in één zin?" required></div>
+            <div class="fld full"><label for="f-description">Beschrijving</label><textarea class="inp" id="f-description" placeholder="Wat leer je met dit spel? Laat een lege regel tussen alinea's."></textarea></div>
+            <div class="fld full"><label for="f-howto">Zo speel je</label><textarea class="inp" id="f-howto" placeholder="Besturing en uitleg voor spelers."></textarea></div>
+            <div class="fld"><label for="f-subject">Vak</label><input class="inp" id="f-subject" list="subjList" value="Natuurkunde"><datalist id="subjList"><option value="Natuurkunde"><option value="Wiskunde"><option value="Scheikunde"><option value="Biologie"><option value="NLT"></datalist></div>
+            <div class="fld"><label for="f-level">Niveau</label><input class="inp" id="f-level" placeholder="bijvoorbeeld Klas 3"></div>
+            <div class="fld full"><label for="f-topics">Onderwerpen</label><input class="inp" id="f-topics" placeholder="bijvoorbeeld Krachten, Vectoren, Zwaartekracht"><small>Scheid met komma's.</small></div>
+            <div class="fld"><label for="f-makers">Gemaakt door</label><input class="inp" id="f-makers"></div>
+            <div class="fld"><span class="lab" id="colLab">Kleur</span><div class="colors" id="colors" role="group" aria-labelledby="colLab"></div></div>
+            <div class="fld full"><label for="f-cover">Omslagafbeelding</label><input class="inp" type="file" id="f-cover" accept="image/png,image/jpeg,image/webp,image/svg+xml"><small id="coverHelp">Liefst 1600 × 1000 pixels. Geen afbeelding? Dan maakt de site er zelf een in de kleur die je kiest.</small></div>
+            <div class="fld full"><label class="check"><input type="checkbox" id="f-featured">Uitlichten op de voorpagina</label></div>
+          </div>
+          <div class="acts"><button class="btn" type="button" id="tryBtn" disabled>Proefspelen</button><button class="btn primary" type="submit" id="pubBtn">Publiceren</button><button class="btn" type="button" id="resetBtn" hidden>Annuleren</button></div>
+          <div class="note err" id="formErr" hidden></div>
+          <ol class="steps" id="steps" hidden></ol>
+          <div class="note ok" id="pubOk" hidden></div>
+        </form>
+      </div>
+      <div class="preview"><div class="lab">Zo ziet de kaart eruit</div><div id="pv"></div></div>
+    </div>
+  </div>
+
+  <!-- spellen beheren -->
+  <div role="tabpanel" id="p-list" aria-labelledby="t-list" hidden>
+    <div class="panel box">
+      <h2>Spellen beheren</h2><p class="sub">Zet spellen in een andere volgorde, kies welk spel uitgelicht wordt, bewerk de gegevens of verwijder een spel. Wijzigingen gaan pas online als je op <b>Wijzigingen publiceren</b> drukt.</p>
+      <ul class="rows" id="rows"></ul>
+      <div class="acts"><button class="btn primary" type="button" id="saveList" disabled>Wijzigingen publiceren</button><button class="btn" type="button" id="undoList" disabled>Wijzigingen ongedaan maken</button></div>
+      <div class="note err" id="listErr" hidden></div><ol class="steps" id="listSteps" hidden></ol><div class="note ok" id="listOk" hidden></div>
+    </div>
+  </div>
+
+  <!-- site -->
+  <div role="tabpanel" id="p-site" aria-labelledby="t-site" hidden>
+    <div class="panel box" style="max-width:760px">
+      <h2>Site</h2><p class="sub">Deze gegevens staan op de voorpagina en op de pagina Over.</p>
+      <div class="fgrid">
+        <div class="fld full"><label for="s-question">Onderzoeksvraag</label><input class="inp" id="s-question" maxlength="160"></div>
+        <div class="fld full"><label for="s-school">School</label><input class="inp" id="s-school" maxlength="80"></div>
+        <div class="fld full"><label for="s-team">Teamleden</label><textarea class="inp" id="s-team" placeholder="Eén naam per regel"></textarea><small>Leeg laten? Dan staat er geen team op de site.</small></div>
+        <div class="fld full"><label for="s-soon">Binnenkort op de site</label><textarea class="inp" id="s-soon" placeholder="Newton's Ball: Een spel over krachten en vectoren."></textarea><small>Eén spel per regel: titel, dubbele punt, korte tekst. Zodra er een spel met dezelfde titel op de site staat, verdwijnt de aankondiging vanzelf.</small></div>
+      </div>
+      <div class="acts"><button class="btn primary" type="button" id="saveSite">Publiceren</button></div>
+      <div class="note err" id="siteErr" hidden></div><ol class="steps" id="siteSteps" hidden></ol><div class="note ok" id="siteOk" hidden></div>
+    </div>
+  </div>
+
+  <!-- verbinding -->
+  <div role="tabpanel" id="p-conn" aria-labelledby="t-conn" hidden>
+    <div class="two">
+      <div class="panel box">
+        <h2>Verbinding met GitHub</h2><p class="sub">De site staat op GitHub. Met een persoonlijke sleutel kan deze pagina spellen voor je opslaan. Zonder sleutel kan niemand iets veranderen.</p>
+        <div class="fgrid">
+          <div class="fld"><label for="c-owner">GitHub-gebruikersnaam</label><input class="inp" id="c-owner" spellcheck="false" autocomplete="username"></div>
+          <div class="fld"><label for="c-repo">Repository</label><input class="inp" id="c-repo" spellcheck="false" placeholder="newtons-corner"></div>
+          <div class="fld"><label for="c-branch">Branch</label><input class="inp" id="c-branch" spellcheck="false" value="main"></div>
+          <div class="fld full"><label for="c-token">Persoonlijke sleutel (token)</label><div class="pw"><input class="inp" id="c-token" type="password" spellcheck="false" autocomplete="off" placeholder="github_pat_…"><button class="btn sm" type="button" id="showTok" aria-pressed="false">Toon</button></div></div>
+          <div class="fld full"><label class="check"><input type="checkbox" id="c-remember">Onthoud op deze computer</label><small>Alleen aanvinken op je eigen computer. Anders wordt de sleutel vergeten zodra je dit tabblad sluit.</small></div>
+        </div>
+        <div class="acts"><button class="btn primary" type="button" id="connBtn">Verbinden en testen</button><button class="btn" type="button" id="forgetBtn">Sleutel vergeten</button></div>
+        <div class="note" id="connMsg" hidden></div>
+      </div>
+      <div class="panel box">
+        <h2>Een sleutel maken</h2>
+        <ol style="padding-left:20px;display:grid;gap:8px;margin:8px 0 0">
+          <li>Log in op <a href="https://github.com/settings/personal-access-tokens/new" rel="noopener" target="_blank">github.com</a> en ga naar <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>.</li>
+          <li>Klik op <b>Generate new token</b> en geef hem een naam, bijvoorbeeld <code>Newton's Corner beheer</code>.</li>
+          <li>Kies bij <b>Repository access</b>: <b>Only select repositories</b> en selecteer de repository van deze site.</li>
+          <li>Zet bij <b>Permissions → Repository permissions</b> de optie <b>Contents</b> op <b>Read and write</b>.</li>
+          <li>Klik op <b>Generate token</b>, kopieer de sleutel en plak hem hiernaast.</li>
+        </ol>
+        <p class="note warn" style="margin-top:16px">Deel je sleutel met niemand en zet hem nooit in een bestand van de site. Is hij uitgelekt of verlopen? Verwijder hem op GitHub en maak een nieuwe.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+</main>
+<div class="ov" id="ask" hidden><div class="panel dlg" role="dialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT"></h2><p id="askP"></p><div class="acts"><button class="btn" type="button" id="askNo">Annuleren</button><button class="btn danger" type="button" id="askYes">Verwijderen</button></div></div></div>
+<div class="ov" id="try" hidden><div class="panel dlg big" role="dialog" aria-modal="true" aria-labelledby="tryT"><div class="dhead"><h2 id="tryT">Proefspelen</h2><button class="btn sm" type="button" id="tryClose">Sluiten</button></div><iframe id="tryFrame" title="Proefspelen" sandbox="allow-scripts allow-pointer-lock allow-modals" allow="fullscreen; autoplay"></iframe></div></div>
+<footer class="foot"><div class="wrap">
+  <div><a class="logo" href="index.html"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 16l-6 3-1-6" stroke="#e8392f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="21" r="16" fill="#3f63f0" stroke="#fff" stroke-width="2"/><path d="M8 15Q23 5 38 15" stroke="#e8392f" stroke-width="4.5" fill="none"/><ellipse cx="25" cy="21" rx="3.6" ry="4.3" fill="#fff"/><ellipse cx="33" cy="21" rx="3.6" ry="4.3" fill="#fff"/><circle cx="26.3" cy="21.6" r="1.9" fill="#14224a"/><circle cx="34.3" cy="21.6" r="1.9" fill="#14224a"/><path d="M25 29q4.5 3.5 9 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b>Newton's Corner</b></a><p style="margin-top:12px">Natuurkunde die je speelt. Gratis spellen in je browser, gemaakt door leerlingen voor hun profielwerkstuk.</p></div>
+  <div><h3>Ontdek</h3><ul><li><a href="spellen.html">Alle spellen</a></li><li><a href="over.html">Over ons onderzoek</a></li><li><a href="over.html#docenten">Voor docenten</a></li></ul></div>
+  <div><h3>Voor het team</h3><ul><li><a href="beheer.html">Beheer</a></li><li><a href="https://github.com" id="ghLink" rel="noopener">GitHub</a></li></ul></div>
+  <div class="bottom"><span>© <span id="year">2026</span> Newton's Corner</span><span id="footSchool"></span></div>
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/beheer.js"></script>
+</body>
+</html>

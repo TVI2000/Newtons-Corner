@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spookrit</title>
+<meta name="claude:search" content="Spookrit is een educatieve browsergame over beweging voor natuurkunde in klas 3: snelheid, versnelling, (x,t)- en (v,t)-diagrammen en de oppervlaktemethode met reactieafstand en remweg. Je bent een blauwe bal die in vijf werelden en tegen een boss racet tegen een spook dat je alleen via grafieken ziet. Het ziet eruit als een natuurkundeschrift op ruitjespapier met blauwe inkt, rode pen en gele markeerstift. Een serious game of physics puzzle game met levels, sterren en uitwerkingen volgens het stappenplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  speels maar netjes, als een goed bijgehouden natuurkundeschrift
+   IDEA   een schrift: ruitjespapier, blauwe balpen voor jou, rode pen (van de docent) voor het spook, gele markeerstift voor doelen
+   PICTURE de wereldkaart is zelf een (x,t)-diagram; in een level de baan groot met de live grafiek eronder
+   COLOUR inktblauwe kopbalk, wit papier met blauwe ruitjes, rood = spook, geel = doel; 's nachts een blauwdruk
+   TYPE   Kalam (handschrift) voor titels en aantekeningen, Atkinson Hyperlegible voor tekst, STIX Two italic voor formules
+   LAYOUT kaart: kopbalk, grafiekkaart, wereldkaarten; level: baan+grafiek links, opdracht en bediening rechts; telefoon: onder elkaar */
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#081731);--paper:light-dark(#ffffff,#0e2447);--grid:light-dark(#dce6f5,#132e57);--grid2:light-dark(#b8cbe9,#21457a);--ink:light-dark(#14224a,#eaf1ff);--soft:light-dark(#4a5a80,#a9bcde);--line:light-dark(#c6d3ea,#2a4a7c);--blue:light-dark(#2448cf,#8aabff);--red:light-dark(#d4372c,#ff8476);--yellow:light-dark(#ffdf3d,#ffd84a);--green:light-dark(#16824a,#64e19d);--band:light-dark(#14224a,#04102a);--tint:light-dark(color-mix(in srgb,#ffdf3d 16%,#fff),color-mix(in srgb,#ffd84a 7%,#0e2447))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+.screen{position:fixed;inset:0;overflow-x:clip;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;outline:none}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.m,.eq i,.given i,.work i,.ctrl i,.q i,.sgrid i,.formula i{font-family:"STIX Two Text","Times New Roman",serif;font-style:italic;font-weight:500}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .2em;line-height:1.15}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+.band{background:var(--band);color:#f3f6ff}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 2px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{background:color-mix(in srgb,var(--yellow) 22%,var(--paper))}
+.btn:active{transform:translateY(2px);box-shadow:0 0 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:0 2px 0 var(--ink)}
+.btn.primary{background:var(--yellow);color:#14224a;border-color:#14224a;box-shadow:0 2px 0 #14224a}
+.btn.primary:hover{background:#ffe866}
+.btn.stop{background:#d4372c;color:#fff;border-color:#7a1a13;box-shadow:0 3px 0 #7a1a13}
+.btn.onband{background:transparent;color:#f3f6ff;border-color:rgba(243,246,255,.7);box-shadow:none}
+.btn.onband:hover{background:rgba(255,255,255,.1)}
+.icon{width:44px;padding:0}
+.stars{color:var(--yellow);letter-spacing:2px;font-size:18px;white-space:nowrap}
+.stars .off{color:var(--grid2)}
+.band .stars .off{color:rgba(255,255,255,.3)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="map" class="screen" tabindex="-1">
+<style>
+.top{padding-block:18px}
+.topin{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:64px;height:52px;flex:none}
+.brand h1{font:700 clamp(40px,6vw,60px)/1 Kalam,cursive;letter-spacing:0}
+.brand p{margin:2px 0 0;color:#c9d6f5;font-size:15px}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.total{font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.total b{color:var(--yellow)}
+.mapcard{margin-top:22px;padding:18px 18px 8px}
+.maphead{display:flex;justify-content:space-between;align-items:end;gap:8px 24px;flex-wrap:wrap;padding:0 4px}
+.maphead h2{font:700 30px/1.05 Kalam,cursive}
+.maphead p{margin:0;color:var(--soft);max-width:56ch}
+.mapfig{position:relative;height:clamp(250px,34vw,350px);margin-top:6px}
+.mapfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mapfig .node{cursor:pointer}
+.mapfig .node circle.ring{transition:transform .15s;transform-box:fill-box;transform-origin:center}
+.mapfig .node:hover circle.ring{transform:scale(1.12)}
+.bob{animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.mapfig .node:focus-visible circle.ring{stroke:var(--blue);stroke-width:4}
+.worlds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px auto 8px}
+@media (max-width:960px){.worlds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.worlds{grid-template-columns:minmax(0,1fr)}}
+.world{padding:16px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:20px;transition:box-shadow .3s}
+.world.flash{box-shadow:0 0 0 4px var(--yellow)}
+.world.locked{opacity:.72}
+.whead{display:flex;gap:12px;align-items:center}
+.wnum{flex:none;width:46px;height:46px;border:2px solid var(--red);border-radius:50%;display:grid;place-items:center;font:700 20px/1 Kalam,cursive;color:var(--red);transform:rotate(-6deg)}
+.whead h3{font:700 24px/1.05 Kalam,cursive}
+.whead small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+.world p{margin:0;font-size:15px;color:var(--soft)}
+.lvls{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.lvbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;text-align:left;font-size:15px}
+.lvbtn:hover:not(:disabled){border-color:var(--ink);background:color-mix(in srgb,var(--yellow) 18%,var(--paper))}
+.lvbtn:disabled{cursor:not-allowed;color:var(--soft);background:transparent;border-style:dashed}
+.lvbtn b{font-variant-numeric:tabular-nums;margin-right:6px}
+.lvbtn .stars{font-size:15px;letter-spacing:1px}
+.foot{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;align-items:center;padding-block:18px 40px;color:var(--soft);font-size:14px}
+.foot p{margin:0;max-width:62ch;background:var(--bg);padding:2px 0}
+.foot .tools .btn{font-size:14px;min-height:40px}
+</style>
+<header class="band top"><div class="wrap topin">
+  <div class="brand">
+    <svg viewBox="0 0 64 52" aria-hidden="true"><path d="M40 40V18a12 12 0 0 1 24 0v22l-4-4-4 4-4-4-4 4-4-4z" fill="none" stroke="#ff8476" stroke-width="2" stroke-dasharray="4 3"/><circle cx="48" cy="20" r="2" fill="#f3f6ff"/><circle cx="56" cy="20" r="2" fill="#f3f6ff"/><path d="M5 25l-4 3-1-5" stroke="#e8392f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="30" r="17" fill="#3f63f0" stroke="#f3f6ff" stroke-width="2"/><path d="M4 24Q20 14 36 24" stroke="#e8392f" stroke-width="4.5" fill="none"/><ellipse cx="22" cy="28" rx="4" ry="4.6" fill="#fff"/><ellipse cx="31" cy="28" rx="4" ry="4.6" fill="#fff"/><circle cx="23.5" cy="28.5" r="2" fill="#14224a"/><circle cx="32.5" cy="28.5" r="2" fill="#14224a"/><path d="M22 37q5 4 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <div><h1>Spookrit</h1><p>Hoofdstuk 2 Beweging, als game</p></div>
+  </div>
+  <div class="tools">
+    <span class="total" id="total"></span>
+    <button class="btn onband" id="sheetBtn">Spiekbriefje</button>
+    <button class="btn onband icon" id="muteBtn" aria-label="Geluid aan of uit"></button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="card mapcard">
+    <div class="maphead"><h2>Jouw route als (x,t)-diagram</h2><p>Elke wereld is één paragraaf. Klik op een punt van de grafiek, of kies hieronder een level. Haal een level om het volgende te openen.</p></div>
+    <div class="mapfig"><svg id="mapSvg" role="img" aria-label="Wereldkaart getekend als (x,t)-diagram met vijf werelden en een boss"></svg></div>
+  </div>
+  <div class="worlds" id="worlds"></div>
+</main>
+<footer class="wrap foot">
+  <p>Gebaseerd op hoofdstuk 2 Beweging van de Wetenschapsschool, klas 3. Je voortgang wordt alleen in deze browser bewaard.</p>
+  <div class="tools"><button class="btn" id="devBtn"></button><button class="btn" id="resetBtn">Voortgang wissen</button></div>
+</footer>
+</section>
+
+<section id="level" class="screen" tabindex="-1" hidden>
+<style>
+.lvbar{padding-block:12px}
+.lvbarin{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.lvt{flex:1 1 220px}
+.lvt span{color:#c9d6f5;font-size:14px}
+.lvt h2{font:700 clamp(24px,3vw,32px)/1.05 Kalam,cursive}
+.lvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px);grid-template-areas:"stage mission" "stage ctrl" "stage formula";grid-template-rows:auto auto 1fr;gap:16px;padding-block:18px 40px;align-items:start}
+.stage{grid-area:stage;overflow:hidden}
+.mission{grid-area:mission;padding:16px 18px}
+.ctrl{grid-area:ctrl;padding:16px 18px}
+.formula{grid-area:formula;padding:16px 18px}
+.mission h3,.ctrl h3,.formula h3{font:700 22px/1.1 Kalam,cursive;margin-bottom:6px}
+.mission p{margin:0 0 10px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.mhead h3{margin:0}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px;box-shadow:0 2px 0 var(--ink)}
+.given{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;padding:10px 12px;border-radius:10px;background:var(--tint);border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
+.given dt{font-weight:700;white-space:nowrap}
+.given dd{margin:0;font-variant-numeric:tabular-nums}
+.scene{position:relative;height:clamp(230px,36vh,330px);border-bottom:1.5px solid var(--line)}
+.scene canvas,.graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--paper) 92%,transparent);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.good{border-color:var(--green);color:var(--green)}
+.chip.warn{border-color:#c98a00}
+.chip.bad{border-color:var(--red);color:var(--red)}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:700 110px/1 Kalam,cursive;color:var(--red);pointer-events:none;text-shadow:0 0 14px var(--paper),0 0 4px var(--paper)}
+.count.pop{animation:cpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cpop{from{transform:scale(2.2);opacity:0}}
+.banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--band);color:#f3f6ff;border-radius:14px;padding:10px 26px 12px;text-align:center;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.25);white-space:nowrap;max-width:92%}
+.banner span{display:block;font-size:14px;color:#c9d6f5}
+.banner b{display:block;font:700 clamp(26px,4vw,40px)/1.05 Kalam,cursive;color:var(--yellow)}
+.banner.go{animation:bnr 2.2s ease-in-out forwards}
+@keyframes bnr{0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-4deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(-2deg)}20%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}100%{opacity:0;transform:translate(-50%,-70%) scale(.95) rotate(-2deg)}}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--paper);border:2px solid var(--red);color:var(--red);border-radius:12px;padding:6px 14px;font:700 18px/1.2 Kalam,cursive;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:10px 14px 0}
+.ghead strong{font:700 20px/1.1 Kalam,cursive}
+.ghead span{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.graph{position:relative;height:clamp(230px,34vh,320px)}
+.graph canvas:focus-visible{outline-offset:-3px}
+.touch{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 14px}
+.touch .btn{min-height:56px;font-size:18px;user-select:none;-webkit-user-select:none;touch-action:none}
+.touch .btn.held{transform:translateY(2px);box-shadow:none;background:var(--yellow);color:#14224a}
+.field{margin:0 0 14px}
+.field label{display:block;font-weight:700;margin-bottom:4px}
+.frow{display:flex;align-items:center;gap:10px}
+.frow input[type=range]{flex:1;accent-color:var(--blue);height:30px;margin:0}
+.numbox{display:inline-flex;align-items:center;gap:6px;flex:none}
+.numbox input{width:5.2em;font:16px "Atkinson Hyperlegible",sans-serif;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.numbox input:focus{border-color:var(--blue)}
+.unit{min-width:2.6em;color:var(--soft);white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.row .btn{flex:1 1 auto}
+.btn.big{min-height:52px;font-size:17px}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.q{margin:0 0 12px}
+.q p{margin:0 0 8px;font-weight:700}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;padding:6px 10px;font-size:15px}
+.opt:hover{border-color:var(--ink)}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--paper));font-weight:700}
+.opt.no{border-color:var(--red);color:var(--red);text-decoration:line-through}
+.why{font-size:15px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--red);background:color-mix(in srgb,var(--red) 7%,var(--paper))}
+.why.ok{border-left-color:var(--green);background:color-mix(in srgb,var(--green) 8%,var(--paper))}
+.gates{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;font-size:15px}
+.gates li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
+.gates b{white-space:nowrap}
+.gates span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hearts{display:flex;gap:6px;align-items:center;margin-bottom:10px;font-weight:700}
+.hearts svg{width:30px;height:30px}
+.eq{margin:6px 0;font-size:19px;line-height:1.5}
+.formula small{display:block;color:var(--soft);font-size:14px;margin:-2px 0 6px}
+.formula ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+@media (max-width:900px){.lvgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"mission" "stage" "ctrl" "formula";grid-template-rows:auto}}
+@media (max-width:420px){.opts{grid-template-columns:1fr}.count{font-size:72px}}
+</style>
+<header class="band lvbar"><div class="wrap lvbarin">
+  <button class="btn onband" id="backBtn">← Kaart</button>
+  <div class="lvt"><span id="lvWorld"></span><h2 id="lvTitle"></h2></div>
+  <div class="tools"><span class="stars" id="lvStars"></span><button class="btn onband" id="sheetBtn2">Spiekbriefje</button><button class="btn onband icon" id="muteBtn2" aria-label="Geluid aan of uit"></button></div>
+</div></header>
+<main class="wrap lvgrid">
+  <div class="card mission"><div class="mhead"><h3>Opdracht</h3><button class="btn small" id="newVals" title="Zelfde soort opgave met andere getallen">Nieuwe waarden ↻</button></div><div id="mText"></div><dl class="given" id="mGiven"></dl></div>
+  <div class="card stage">
+    <div class="scene"><canvas id="sceneCv" aria-label="Baan met de bal"></canvas><div class="hud" id="hud"></div><div class="count" id="count" hidden></div><div class="banner" id="banner" hidden></div><div class="toast" id="toast" hidden></div></div>
+    <div class="ghead"><strong id="gTitle"></strong><span id="gRead"></span></div>
+    <div class="graph"><canvas id="graphCv" tabindex="0" aria-label="Grafiek"></canvas></div>
+    <div class="touch" id="touch" hidden><button class="btn" id="tBrake">◀ Rem</button><button class="btn" id="tGas">Gas ▶</button></div>
+  </div>
+  <div class="card ctrl" id="ctrl"></div>
+  <div class="card formula" id="formula"></div>
+</main>
+</section>
+
+<style>
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(6,14,32,.55);display:grid;place-items:center;padding:16px;overflow:auto}
+.sheet{width:min(100%,680px);max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px;box-shadow:0 18px 50px rgba(0,0,0,.3);animation:pop .22s ease-out}
+.sheet.wide{width:min(100%,920px)}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.shead h2{font:700 clamp(32px,5vw,44px)/1 Kalam,cursive}
+.shead h2.ok{color:var(--green)}.shead h2.no{color:var(--red)}
+.bigstars{display:flex;gap:4px}
+.bigstars svg{width:46px;height:46px;animation:spop .5s cubic-bezier(.2,1.7,.4,1) backwards}
+.bigstars svg:nth-child(1){animation-delay:.3s}.bigstars svg:nth-child(2){animation-delay:.56s}.bigstars svg:nth-child(3){animation-delay:.82s}
+@keyframes spop{from{transform:scale(0) rotate(-90deg);opacity:0}}
+.shead h2{animation:tpop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tpop{from{transform:scale(.5) rotate(-6deg);opacity:0}}
+.screen.enter{animation:scrin .35s ease-out}
+@keyframes scrin{from{opacity:0;transform:translateY(10px)}}
+.resmsg{font-size:17px;margin:4px 0 12px}
+.work{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:16px}
+.work th{font:700 19px/1.2 Kalam,cursive;color:var(--red);text-align:left;vertical-align:top;padding:7px 12px 7px 0;width:8.5em;white-space:nowrap}
+.work td{padding:7px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.work tr:first-child td{border-top:1px dashed var(--line)}
+.work tr:first-child th{border-top:1px dashed transparent}
+.worktitle{font:700 22px/1.1 Kalam,cursive;margin:14px 0 2px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btns .btn{flex:1 1 150px}
+.devform label{display:block;font-weight:700;margin-bottom:6px}
+.devrow{display:flex;gap:10px;flex-wrap:wrap}
+.devrow input{flex:1 1 160px;font:20px "Atkinson Hyperlegible",sans-serif;letter-spacing:.2em;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-height:48px}
+.devrow input:focus{border-color:var(--blue)}
+.devrow input.bad{border-color:var(--red);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.deverr{color:var(--red);font-weight:700;margin:8px 0 0;min-height:1.5em}
+.devon{display:inline-block;background:var(--tint);border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:10px;padding:8px 12px;margin:0 0 4px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.sgrid section{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.sgrid h3{font:700 22px/1.1 Kalam,cursive;margin-bottom:4px}
+.sgrid ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.minis{overflow-x:auto}
+.minis table{border-collapse:collapse;width:100%}
+.minis th,.minis td{padding:2px 4px;text-align:center;font-size:14px}
+.minis th{font-weight:700}
+.minis td:first-child{text-align:left;font-size:14px;line-height:1.2}
+.minis svg{width:72px;height:48px;display:block;margin:auto}
+@media (max-width:560px){.work th{display:block;width:auto;padding:8px 0 0}.work td{display:block;padding:2px 0 8px}.work tr{display:block;border-bottom:1px dashed var(--line)}.work td,.work tr:first-child td{border:0}.sheet{padding:18px 16px}}
+</style>
+<div class="overlay" id="res" hidden><div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="shead"><h2 id="resTitle"></h2><div class="bigstars" id="resStars"></div></div>
+  <p class="resmsg" id="resMsg"></p>
+  <div id="resWork"></div>
+  <div class="btns" id="resBtns"></div>
+</div></div>
+<div class="overlay" id="cheat" hidden><div class="card sheet wide" role="dialog" aria-modal="true" aria-labelledby="cheatTitle">
+  <div class="shead"><h2 id="cheatTitle">Spiekbriefje</h2><button class="btn" id="cheatClose">Sluiten</button></div>
+  <div class="sgrid" id="cheatBody"></div>
+</div></div>
+<div class="overlay" id="dev" hidden><div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="devTitle">
+  <div class="shead"><h2 id="devTitle">Developer modus</h2></div>
+  <div id="devBody"></div>
+</div></div>
+<div class="overlay" id="ask" hidden><div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="shead"><h2 id="askTitle">Voortgang wissen?</h2></div>
+  <p class="resmsg">Al je sterren en je gemeten reactietijd worden verwijderd. Dit kun je niet ongedaan maken.</p>
+  <div class="btns"><button class="btn" id="askNo">Annuleren</button><button class="btn stop" id="askYes">Ja, wis alles</button></div>
+</div></div>
+
+<script>
+(()=>{
+'use strict';
+/* ================= hulpjes ================= */
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(n,d=1)=>{if(!isFinite(n))return '–';let s=(Math.round(n*10**d)/10**d).toFixed(d);if(/^-0(\.0+)?$/.test(s))s=s.slice(1);return s.replace('.',',').replace('-','−');};
+const fmtA=n=>fmt(n,Math.abs(n-Math.round(n))<1e-9?0:Math.abs(n*10-Math.round(n*10))<1e-9?1:2);
+const num=s=>{s=String(s??'').trim().replace(/\s/g,'').replace(/[−–]/g,'-').replace(',','.');if(!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return parseFloat(s);};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const V=(s,sub)=>`<i>${s}</i>${sub?`<sub>${sub}</sub>`:''}`;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= kleuren uit CSS ================= */
+const C={};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+function readColors(){for(const k of ['bg','paper','grid','grid2','ink','soft','line','blue','red','yellow','green']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color;}
+  C.dark=lum(C.paper)<.4;}
+function lum(c){const m=(c.match(/[\d.]+/g)||[255,255,255]).map(Number);return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}
+const A=(c,a)=>{const m=String(c).match(/[\d.]+/g);return m?`rgba(${m[0]},${m[1]},${m[2]},${a})`:c;};
+readColors();
+
+/* ================= opslag ================= */
+const KEY='spookrit-v1';
+let save={stars:{},rt:null,mute:false,open:false};
+function loadSave(d){if(d&&typeof d==='object'&&d.stars&&typeof d.stars==='object')save={...save,...d,stars:{...d.stars}};}
+try{loadSave(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+
+/* ================= geluid ================= */
+let AC=null;
+function tone(f,d=.12,type='sine',v=.08,delay=0,f2=null){if(save.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03);}catch(e){}}
+let NB=null;
+function noise(d=.3,v=.06,f=800,delay=0,q=1,f2=null){if(save.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  if(!NB){NB=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;}
+  const t=AC.currentTime+delay,src=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NB;bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f,t);if(f2)bp.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(bp).connect(g).connect(AC.destination);src.start(t);src.stop(t+d+.05);}catch(e){}}
+const sfx={
+  click:()=>tone(700,.05,'triangle',.05),
+  tick:()=>tone(520,.08,'square',.035),
+  go:()=>tone(880,.2,'square',.045),
+  pass:()=>{tone(660,.08,'triangle',.06);tone(990,.12,'triangle',.06,.07);},
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.07,i*.09)),
+  fail:()=>{tone(260,.3,'sawtooth',.045,0,150);tone(180,.35,'sawtooth',.04,.14,110);},
+  boing:()=>tone(240,.25,'sine',.09,0,520),
+  flash:()=>{tone(1800,.07,'square',.04);tone(1200,.1,'square',.03,.06);},
+  hit:()=>{tone(140,.25,'square',.07,0,60);tone(900,.15,'triangle',.05,.05,300);},
+  laugh:()=>[0,1,2].forEach(i=>tone(520-i*40,.09,'triangle',.05,i*.11,640-i*40)),
+  whoosh:()=>noise(.5,.09,350,0,1.2,2200),
+  brake:()=>{noise(.8,.07,2600,0,9,1800);tone(900,.5,'sawtooth',.012,0,500);},
+  ding:()=>{tone(988,.3,'sine',.07);tone(784,.45,'sine',.07,.2);},
+  horn:()=>{tone(330,.55,'sawtooth',.03);tone(415,.55,'sawtooth',.025);},
+  land:()=>{noise(.18,.14,260);tone(120,.18,'sine',.14,0,55);},
+  boost:()=>{noise(.7,.08,500,0,.8,1500);tone(90,.5,'sawtooth',.03,0,160);},
+  poof:()=>noise(.35,.09,1400,0,1,300),
+  bonk:()=>{tone(200,.14,'square',.07,0,90);noise(.12,.1,700);},
+  star:i=>tone(660*(1+i*.26),.18,'triangle',.08),
+  gate:()=>{tone(784,.08,'triangle',.06);tone(1175,.14,'triangle',.06,.07);},
+  cheer:()=>{noise(.9,.05,1800,0,.6,900);},
+};
+
+/* ================= canvas ================= */
+const FONT='"Atkinson Hyperlegible",system-ui,sans-serif',HAND='Kalam,"Comic Sans MS",cursive';
+function fit(cv){const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,W:r.width,H:r.height};}
+function niceStep(range,target){const raw=range/target,p=10**Math.floor(Math.log10(raw)),n=raw/p;return (n<1.5?1:n<3?2:n<7?5:10)*p;}
+const decs=s=>s>=1?0:s>=.1?1:2;
+function label(ctx,text,x,y,col,o={}){ctx.save();ctx.font=o.font||`700 14px ${FONT}`;ctx.textAlign=o.align||'left';ctx.textBaseline=o.base||'middle';ctx.lineJoin='round';ctx.strokeStyle=o.halo||C.paper;ctx.lineWidth=o.hw??5;ctx.strokeText(text,x,y);ctx.fillStyle=col;ctx.fillText(text,x,y);ctx.restore();}
+function paperBg(ctx,W,H,step=20){ctx.fillStyle=C.paper;ctx.fillRect(0,0,W,H);ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();for(let x=.5;x<W;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=.5;y<H;y+=step){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
+
+/* ---------- grafiek ---------- */
+function graph(ctx,W,H,o){
+  const m={l:W<420?44:54,r:18,t:20,b:36};
+  const yMin=o.yMin||0,pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const g={ctx,W,H,m,pw,ph,o,yMin,
+    X:t=>m.l+t/o.tMax*pw, Y:y=>m.t+(1-(y-yMin)/(o.yMax-yMin))*ph,
+    T:px=>(px-m.l)/pw*o.tMax, Vy:py=>yMin+(1-(py-m.t)/ph)*(o.yMax-yMin)};
+  ctx.fillStyle=C.paper;ctx.fillRect(0,0,W,H);
+  const ts=o.ts||niceStep(o.tMax,W<520?5:10),ys=o.ys||niceStep(o.yMax-yMin,H<240?4:6);
+  ctx.save();ctx.beginPath();ctx.rect(m.l,m.t,pw,ph);ctx.clip();ctx.lineWidth=1;
+  for(const [st,col] of [[ts/2,C.grid],[ts,C.grid2]]){ctx.strokeStyle=col;ctx.beginPath();for(let t=0;t<=o.tMax+1e-9;t+=st){const x=Math.round(g.X(t))+.5;ctx.moveTo(x,m.t);ctx.lineTo(x,m.t+ph);}ctx.stroke();}
+  for(const [st,col] of [[ys/2,C.grid],[ys,C.grid2]]){ctx.strokeStyle=col;ctx.beginPath();for(let y=Math.ceil(yMin/st)*st;y<=o.yMax+1e-9;y+=st){const yy=Math.round(g.Y(y))+.5;ctx.moveTo(m.l,yy);ctx.lineTo(m.l+pw,yy);}ctx.stroke();}
+  ctx.restore();
+  const y0=g.Y(Math.max(0,yMin));
+  ctx.strokeStyle=C.ink;ctx.fillStyle=C.ink;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(m.l,m.t+ph);ctx.lineTo(m.l,m.t-8);ctx.moveTo(m.l,y0);ctx.lineTo(m.l+pw+8,y0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(m.l,m.t-12);ctx.lineTo(m.l-4,m.t-3);ctx.lineTo(m.l+4,m.t-3);ctx.fill();
+  ctx.beginPath();ctx.moveTo(m.l+pw+12,y0);ctx.lineTo(m.l+pw+3,y0-4);ctx.lineTo(m.l+pw+3,y0+4);ctx.fill();
+  ctx.font=`13px ${FONT}`;ctx.fillStyle=C.soft;ctx.textAlign='center';ctx.textBaseline='top';
+  for(let t=0;t<=o.tMax+1e-9;t+=ts)ctx.fillText(fmt(t,decs(ts)),g.X(t),m.t+ph+6);
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let y=Math.ceil(yMin/ys)*ys;y<=o.yMax+1e-9;y+=ys)ctx.fillText(fmt(y,decs(ys)),m.l-7,g.Y(y));
+  label(ctx,o.xl||'t (s)',m.l+pw,y0-(o.xlOff||12),C.ink,{align:'right'});
+  label(ctx,o.yl,m.l+8,m.t+4,C.ink,{base:'top'});
+  return g;
+}
+function gClip(g){const {ctx,m,pw,ph}=g;ctx.save();ctx.beginPath();ctx.rect(m.l-2,m.t-8,pw+10,ph+10);ctx.clip();}
+function gLine(g,pts,col,w=2.6,dash){if(pts.length<2)return;const {ctx}=g;gClip(g);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(g.X(p[0]),g.Y(p[1])):ctx.moveTo(g.X(p[0]),g.Y(p[1])));ctx.stroke();ctx.restore();}
+function gArea(g,pts,col){if(pts.length<2)return;const {ctx}=g;gClip(g);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(g.X(pts[0][0]),g.Y(0));pts.forEach(p=>ctx.lineTo(g.X(p[0]),g.Y(p[1])));ctx.lineTo(g.X(pts[pts.length-1][0]),g.Y(0));ctx.closePath();ctx.fill();ctx.restore();}
+function gBand(g,t1,t2,y1,y2,col){const {ctx}=g;gClip(g);ctx.fillStyle=col;const x=g.X(t1),y=g.Y(y2);ctx.fillRect(x,y,g.X(t2)-x,g.Y(y1)-y);ctx.restore();}
+function gDot(g,t,y,col,r=5){const {ctx}=g;ctx.fillStyle=col;ctx.strokeStyle=C.paper;ctx.lineWidth=2;ctx.beginPath();ctx.arc(g.X(t),g.Y(y),r,0,7);ctx.fill();ctx.stroke();}
+function gVert(g,t,col,txt,dash=[5,4]){const {ctx,m,ph}=g;const x=g.X(t);ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x,m.t);ctx.lineTo(x,m.t+ph);ctx.stroke();ctx.restore();if(txt)label(ctx,txt,x+5,m.t+10,col,{font:`700 15px ${HAND}`});}
+function gHint(g,txt){label(g.ctx,txt,g.m.l+g.pw/2,g.m.t+g.ph/2,C.soft,{align:'center',font:`700 18px ${HAND}`});}
+function gTri(g,t1,y1,t2,y2,col,lx,ly){// hellingsdriehoek
+  const {ctx}=g;ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(g.X(t1),g.Y(y1));ctx.lineTo(g.X(t2),g.Y(y1));ctx.lineTo(g.X(t2),g.Y(y2));ctx.stroke();ctx.restore();
+  label(ctx,lx,(g.X(t1)+g.X(t2))/2,g.Y(y1)+(y2>y1?-14:14),col,{align:'center',font:`700 15px ${HAND}`});
+  label(ctx,ly,g.X(t2)+6,(g.Y(y1)+g.Y(y2))/2,col,{font:`700 15px ${HAND}`});}
+
+/* ---------- integratie van (v,t)-sleutelpunten ---------- */
+function track(keys){// keys: [[t,v],...] stuksgewijs lineair
+  const cum=[0];for(let i=1;i<keys.length;i++)cum[i]=cum[i-1]+(keys[i][1]+keys[i-1][1])/2*(keys[i][0]-keys[i-1][0]);
+  const seg=t=>{let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;return i;};
+  const v=t=>{if(t<=keys[0][0])return keys[0][1];if(t>=keys[keys.length-1][0])return keys[keys.length-1][1];const i=seg(t),[t0,v0]=keys[i],[t1,v1]=keys[i+1];return t1===t0?v1:v0+(v1-v0)*(t-t0)/(t1-t0);};
+  const x=t=>{if(t<=keys[0][0])return 0;if(t>=keys[keys.length-1][0])return cum[keys.length-1]+keys[keys.length-1][1]*(t-keys[keys.length-1][0]);const i=seg(t);return cum[i]+(keys[i][1]+v(t))/2*(t-keys[i][0]);};
+  return {v,x,end:keys[keys.length-1][0],total:cum[keys.length-1],keys};
+}
+function xtrack(keys){// [[t,x],...] stuksgewijs lineair
+  const seg=t=>{let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;return i;};
+  const x=t=>{if(t<=keys[0][0])return keys[0][1];if(t>=keys[keys.length-1][0])return keys[keys.length-1][1];const i=seg(t),[t0,x0]=keys[i],[t1,x1]=keys[i+1];return x0+(x1-x0)*(t-t0)/(t1-t0);};
+  const v=t=>{const i=seg(clamp(t,keys[0][0],keys[keys.length-1][0]-1e-6)),[t0,x0]=keys[i],[t1,x1]=keys[i+1];return (x1-x0)/(t1-t0);};
+  return {x,v,end:keys[keys.length-1][0],total:keys[keys.length-1][1],keys};
+}
+function sample(f,t0,t1,n=120){const p=[];for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;p.push([t,f(t)]);}return p;}
+
+/* ================= sprites ================= */
+function drawGhost(ctx,x,y,r,time,o={}){
+  ctx.save();ctx.translate(x,y+Math.sin(time*4)*r*.08);ctx.globalAlpha=o.alpha??1;
+  if(o.hit){ctx.rotate(Math.sin(time*30)*.15);}
+  ctx.beginPath();ctx.moveTo(-r,r*.75);ctx.lineTo(-r,-r*.1);ctx.arc(0,-r*.1,r,Math.PI,0);ctx.lineTo(r,r*.75);
+  const n=4,w=2*r/n,ph=time*6;for(let i=0;i<n;i++){const xa=r-i*w,xb=xa-w;ctx.quadraticCurveTo((xa+xb)/2,r*.75+(i%2?-1:1)*r*.28*Math.cos(ph),xb,r*.75);}
+  ctx.closePath();ctx.fillStyle=A(C.red,C.dark?.18:.1);ctx.fill();ctx.strokeStyle=C.red;ctx.lineWidth=Math.max(1.6,r*.1);ctx.setLineDash([r*.32,r*.22]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=C.ink;for(const ex of [-r*.32,r*.28]){ctx.beginPath();ctx.ellipse(ex,-r*.15,r*.13,o.hit?r*.04:r*.2,0,0,7);ctx.fill();}
+  ctx.strokeStyle=C.ink;ctx.lineWidth=Math.max(1.4,r*.08);ctx.beginPath();
+  if(o.laugh){ctx.arc(0,r*.22,r*.25,.1,Math.PI-.1);ctx.closePath();ctx.fillStyle=C.ink;ctx.fill();}else{ctx.arc(0,r*.3,r*.11,0,7);}ctx.stroke();
+  if(o.cap){ctx.fillStyle=C.ink;ctx.beginPath();ctx.moveTo(-r*.95,-r*1.0);ctx.lineTo(0,-r*1.35);ctx.lineTo(r*.95,-r*1.0);ctx.lineTo(0,-r*.7);ctx.closePath();ctx.fill();ctx.fillRect(-r*.45,-r*.95,r*.9,r*.25);ctx.strokeStyle=C.yellow;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-r*1.02);ctx.lineTo(r*.75,-r*.85);ctx.lineTo(r*.75,-r*.45);ctx.stroke();}
+  ctx.restore();
+}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function drawTrain(ctx,xd,gy,open,off,s,face){
+  const L=230*s,h=66*s,x0=xd-34*s+off,top=gy-h-12*s;
+  ctx.save();ctx.lineWidth=2;ctx.strokeStyle=C.ink;
+  rrect(ctx,x0,top,L,h,[10*s,30*s,6*s,6*s]);ctx.fillStyle=C.paper;ctx.fill();ctx.stroke();
+  ctx.fillStyle=C.red;ctx.fillRect(x0+2,top+h-20*s,L-4,7*s);
+  for(let i=0;i<5;i++){const wx=x0+62*s+i*32*s;if(wx+22*s>x0+L-26*s)break;rrect(ctx,wx,top+10*s,22*s,18*s,3);ctx.fillStyle=A(C.blue,.18);ctx.fill();ctx.stroke();}
+  rrect(ctx,x0+L-24*s,top+10*s,16*s,22*s,[3,12*s,3,3]);ctx.fillStyle=A(C.blue,.25);ctx.fill();ctx.stroke();
+  const dx=x0+18*s,dw=32*s,dh=h-10*s,dy=top+6*s;
+  ctx.fillStyle=C.dark?'#020814':'#1b2a52';ctx.fillRect(dx,dy,dw,dh);
+  if(face)drawBall(ctx,dx+dw/2,dy+dh-14*s,11*s,0,'cool',{noShadow:true});
+  const half=dw/2*(1-open);ctx.fillStyle=C.paper;ctx.fillRect(dx,dy,half,dh);ctx.fillRect(dx+dw-half,dy,half,dh);
+  ctx.strokeRect(dx,dy,dw,dh);if(open<.05){ctx.beginPath();ctx.moveTo(dx+dw/2,dy);ctx.lineTo(dx+dw/2,dy+dh);ctx.stroke();}
+  ctx.fillStyle=C.ink;for(const wx of [x0+40*s,x0+70*s,x0+L-70*s,x0+L-40*s]){ctx.beginPath();ctx.arc(wx,gy-8*s,8*s,0,7);ctx.fill();}
+  ctx.restore();
+}
+function drawDeer(ctx,x,gy,s,t,alarm){
+  ctx.save();ctx.translate(x,gy);ctx.scale(-s,s);
+  const body='#a8683a',dark='#5c3418';
+  ctx.strokeStyle=dark;ctx.lineWidth=4;ctx.lineCap='round';
+  const k=Math.sin(t*14)*(alarm?3:0);
+  for(const [lx,o] of [[-18,k],[-10,-k],[14,k],[22,-k]]){ctx.beginPath();ctx.moveTo(lx,-30);ctx.lineTo(lx+o,0);ctx.stroke();}
+  ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(2,-36,28,12,0,0,7);ctx.fill();ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(22,-42);ctx.lineTo(30,-62);ctx.lineTo(38,-60);ctx.lineTo(32,-38);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(38,-64,10,6,-.3,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-26,-38,4,0,7);ctx.fill();
+  ctx.fillStyle=dark;ctx.beginPath();ctx.arc(40,-66,1.8,0,7);ctx.fill();ctx.beginPath();ctx.arc(47,-62,2,0,7);ctx.fill();
+  ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(33,-69);ctx.lineTo(28,-84);ctx.moveTo(30,-78);ctx.lineTo(22,-82);ctx.moveTo(29,-81);ctx.lineTo(33,-90);ctx.moveTo(37,-70);ctx.lineTo(40,-86);ctx.moveTo(39,-80);ctx.lineTo(46,-84);ctx.stroke();
+  ctx.restore();
+  if(alarm)label(ctx,'!',x-14*s,gy-104*s,C.red,{font:`700 ${Math.round(34*s)}px ${HAND}`,align:'center'});
+}
+function drawCar(ctx,x,gy,s,rot,brake,mood,t,pitch=0){
+  ctx.save();ctx.translate(x,gy);ctx.lineWidth=2;ctx.strokeStyle='#0d1a52';
+  ctx.fillStyle='rgba(10,20,50,.18)';ctx.beginPath();ctx.ellipse(0,-1,46*s,5*s,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(30*s,-10*s);ctx.rotate(pitch);ctx.translate(-30*s,10*s);
+  const cab=new Path2D();cab.moveTo(-28*s,-36*s);cab.lineTo(-20*s,-58*s);cab.lineTo(14*s,-58*s);cab.lineTo(30*s,-36*s);cab.closePath();
+  ctx.fillStyle='#e8eeff';ctx.fill(cab);ctx.save();ctx.clip(cab);drawBall(ctx,0,-44*s,14*s,0,mood||'happy',{noShadow:true,t,speed:brake?0:6});ctx.restore();ctx.stroke(cab);
+  rrect(ctx,-46*s,-38*s,92*s,24*s,[8*s,14*s,6*s,6*s]);const g=ctx.createLinearGradient(0,-38*s,0,-14*s);g.addColorStop(0,'#ff6a4d');g.addColorStop(1,'#d8301f');ctx.fillStyle=g;ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(11*s)}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('PIZZA',-6*s,-26*s);
+  ctx.fillStyle='#ffe04a';ctx.fillRect(38*s,-34*s,7*s,7*s);ctx.strokeRect(38*s,-34*s,7*s,7*s);
+  ctx.fillStyle=brake?'#ff2a1f':'#8a1a12';ctx.fillRect(-48*s,-34*s,5*s,8*s);if(brake){ctx.fillStyle='rgba(255,60,40,.35)';ctx.beginPath();ctx.arc(-48*s,-30*s,10*s,0,7);ctx.fill();}
+  ctx.restore();
+  for(const wx of [-26*s,26*s]){ctx.fillStyle='#0d1a52';ctx.beginPath();ctx.arc(wx,-10*s,10*s,0,7);ctx.fill();ctx.fillStyle='#c9d3ea';ctx.beginPath();ctx.arc(wx,-10*s,4.5*s,0,7);ctx.fill();ctx.save();ctx.translate(wx,-10*s);ctx.rotate(rot);ctx.strokeStyle='#0d1a52';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-4*s,0);ctx.lineTo(4*s,0);ctx.stroke();ctx.restore();}
+  ctx.restore();
+}
+function drawGate(ctx,x,gy,s,open,name,isFin){
+  ctx.save();ctx.lineWidth=2;ctx.strokeStyle=C.ink;
+  const ph=54*s;ctx.fillStyle=C.paper;ctx.fillRect(x-3*s,gy-ph,6*s,ph);ctx.strokeRect(x-3*s,gy-ph,6*s,ph);
+  if(isFin){const fy=gy-ph-30*s;ctx.beginPath();ctx.moveTo(x,gy-ph);ctx.lineTo(x,fy);ctx.stroke();const c=6*s;for(let i=0;i<4;i++)for(let j=0;j<3;j++){ctx.fillStyle=(i+j)%2?C.paper:C.ink;ctx.fillRect(x+i*c,fy+j*c,c,c);}ctx.strokeRect(x,fy,4*c,3*c);}
+  const ang=-open*Math.PI*.45,len=50*s,by=gy-ph*.62;
+  ctx.save();ctx.translate(x,by);ctx.rotate(-ang);
+  ctx.fillStyle=C.paper;ctx.fillRect(-len,-4*s,len,8*s);ctx.fillStyle=C.red;for(let i=0;i<5;i+=2)ctx.fillRect(-len+i*len/5,-4*s,len/5,8*s);ctx.strokeRect(-len,-4*s,len,8*s);
+  ctx.restore();
+  ctx.fillStyle=open>.5?C.green:C.red;ctx.beginPath();ctx.arc(x,gy-ph-4*s,5*s,0,7);ctx.fill();ctx.stroke();
+  ctx.restore();
+  if(name)label(ctx,name,x,gy-ph-(isFin?44:18)*s,C.ink,{align:'center',font:`700 ${Math.round(17*s)}px ${HAND}`});
+}
+function drawTree(ctx,x,gy,s,k){ctx.save();ctx.strokeStyle=A(C.ink,.55);ctx.lineWidth=1.5;ctx.fillStyle=C.paper;
+  if(k%3===0){ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy-30*s);ctx.stroke();ctx.beginPath();ctx.arc(x,gy-44*s,18*s,0,7);ctx.fill();ctx.stroke();}
+  else if(k%3===1){ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy-14*s);ctx.stroke();ctx.beginPath();ctx.moveTo(x-16*s,gy-14*s);ctx.lineTo(x,gy-62*s);ctx.lineTo(x+16*s,gy-14*s);ctx.closePath();ctx.fill();ctx.stroke();}
+  else{ctx.beginPath();ctx.rect(x-22*s,gy-36*s,44*s,36*s);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x-26*s,gy-36*s);ctx.lineTo(x,gy-56*s);ctx.lineTo(x+26*s,gy-36*s);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeRect(x-6*s,gy-18*s,12*s,18*s);ctx.strokeRect(x-17*s,gy-30*s,9*s,9*s);ctx.strokeRect(x+8*s,gy-30*s,9*s,9*s);}
+  ctx.restore();}
+function drawSpikes(ctx,x1,x2,y,h){ctx.save();ctx.fillStyle=A(C.red,.85);ctx.strokeStyle=C.red;const n=Math.max(1,Math.floor((x2-x1)/(h*.9)));const w=(x2-x1)/n;ctx.beginPath();for(let i=0;i<n;i++){ctx.moveTo(x1+i*w,y);ctx.lineTo(x1+i*w+w/2,y-h);ctx.lineTo(x1+(i+1)*w,y);}ctx.fill();ctx.restore();}
+function drawDim(ctx,x1,x2,y,text,col,below){if(Math.abs(x2-x1)<4)return;ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.moveTo(x1,y-6);ctx.lineTo(x1,y+6);ctx.moveTo(x2,y-6);ctx.lineTo(x2,y+6);ctx.stroke();
+  const d=x2>x1?1:-1;for(const [px,dd] of [[x1,d],[x2,-d]]){ctx.beginPath();ctx.moveTo(px,y);ctx.lineTo(px+dd*8,y-4);ctx.lineTo(px+dd*8,y+4);ctx.fill();}ctx.restore();
+  if(text)label(ctx,text,(x1+x2)/2,below?y+14:y-13,col,{align:'center',font:`700 16px ${HAND}`});}
+function cloud(ctx,x,y,s){ctx.beginPath();ctx.arc(x,y,14*s,Math.PI*.9,Math.PI*1.9);ctx.arc(x+20*s,y-6*s,18*s,Math.PI*1.1,Math.PI*1.95);ctx.arc(x+42*s,y,13*s,Math.PI*1.2,Math.PI*.1);ctx.lineTo(x-12*s,y+8*s);ctx.closePath();ctx.fill();ctx.stroke();}
+function scenery(ctx,W,gy,seed,s,off=0){ctx.save();ctx.strokeStyle=A(C.ink,C.dark?.35:.22);ctx.lineWidth=1.5;ctx.fillStyle=A(C.blue,C.dark?.07:.045);
+  const hs=i=>{const v=Math.sin(i*12.9898+seed*78.233)*43758.5453;return v-Math.floor(v);};
+  const st=170*s,f0=Math.floor(off/st)-1;
+  for(let i=f0;i<f0+W/st+3;i++){const x=i*st-off,w=st*(1.2+hs(i)*.8),h=(26+hs(i+.5)*46)*s;ctx.beginPath();ctx.moveTo(x-w*.1,gy);ctx.quadraticCurveTo(x+w/2,gy-h*1.7,x+w*1.1,gy);ctx.fill();ctx.stroke();}
+  ctx.fillStyle=C.paper;const co=off*.5,cs=W/2.6,c0=Math.floor(co/cs)-1;
+  for(let i=c0;i<c0+5;i++){const cx=i*cs-co+hs(i+9)*cs*.5,cy=60+hs(i+3)*30*s;if(cy<gy-70*s&&cx>-80&&cx<W+20)cloud(ctx,cx,cy,s*.9);}
+  ctx.restore();}
+function ground(ctx,W,gy,col){ctx.save();ctx.fillStyle=A(C.ink,C.dark?.12:.06);ctx.fillRect(0,gy,W,ctx.canvas.height);ctx.strokeStyle=col||C.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();ctx.restore();}
+function ruler(ctx,S,x0m,x1m,gy,W,opt={}){// liniaal onder de grond
+  const span=x1m-x0m,pxm=Math.abs(S(1)-S(0))||1;let step=opt.step||niceStep(span,W<520?4:8);for(const c of [1,2,5,10,20,25,50,100,200])if(c>=step&&c*pxm>=54){step=c;break;}ctx.save();ctx.strokeStyle=C.soft;ctx.fillStyle=C.soft;ctx.lineWidth=1;ctx.font=`13px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='top';
+  for(let m=Math.ceil(x0m/(step/2))*(step/2);m<=x1m+1e-9;m+=step/2){const px=Math.round(S(m))+.5;if(px<-20||px>W+20)continue;const major=Math.abs(m/step-Math.round(m/step))<1e-6;ctx.beginPath();ctx.moveTo(px,gy+2);ctx.lineTo(px,gy+(major?11:6));ctx.stroke();if(major&&m>=0)ctx.fillText(`${fmtA(m)} m`,px,gy+13);}
+  ctx.restore();}
+function drawFlitspaal(ctx,x,gy,s,flash){ctx.save();ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.fillStyle=C.paper;ctx.fillRect(x-3*s,gy-70*s,6*s,70*s);ctx.strokeRect(x-3*s,gy-70*s,6*s,70*s);rrect(ctx,x-14*s,gy-92*s,28*s,24*s,4);ctx.fillStyle=C.dark?'#3a4a70':'#c9d3ea';ctx.fill();ctx.stroke();ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(x-4*s,gy-80*s,6*s,0,7);ctx.fill();
+  if(flash>0){ctx.fillStyle=`rgba(255,240,150,${flash})`;ctx.beginPath();ctx.moveTo(x-8*s,gy-80*s);ctx.lineTo(x-120*s,gy-120*s);ctx.lineTo(x-120*s,gy-20*s);ctx.closePath();ctx.fill();}ctx.restore();}
+function drawTrap(ctx,x,gy,s,shut){ctx.save();ctx.strokeStyle=C.ink;ctx.lineWidth=2.2;const w=30*s,h=shut?52*s:10*s;
+  ctx.fillStyle=A(C.yellow,.55);ctx.fillRect(x-w,gy-4*s,2*w,4*s);ctx.strokeRect(x-w,gy-4*s,2*w,4*s);
+  ctx.beginPath();for(let i=0;i<=4;i++){const bx=x-w+i*w/2;ctx.moveTo(bx,gy-4*s);ctx.lineTo(bx,gy-4*s-h);}ctx.moveTo(x-w,gy-4*s-h);ctx.lineTo(x+w,gy-4*s-h);ctx.stroke();
+  ctx.fillStyle=C.red;ctx.beginPath();ctx.moveTo(x,gy+6*s);ctx.lineTo(x-6*s,gy+16*s);ctx.lineTo(x+6*s,gy+16*s);ctx.fill();ctx.restore();}
+
+/* ================= de held: Newton de bal ================= */
+const blinkAt=t=>{const p=(t%3.7+3.7)%3.7;return p<.14?Math.sin(p/.14*Math.PI):0;};
+function star5(ctx,x,y,R,rot=0){ctx.beginPath();for(let i=0;i<10;i++){const a=rot-Math.PI/2+i*Math.PI/5,rr=i%2?R*.45:R;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();}
+function drawShadow(ctx,x,gy,r,h=0){const k=clamp(1-h/220,.25,1);ctx.save();ctx.fillStyle=`rgba(10,20,50,${(.22*k).toFixed(3)})`;ctx.beginPath();ctx.ellipse(x,gy-1,r*.95*k,r*.22*k,0,0,7);ctx.fill();ctx.restore();}
+function drawBall(ctx,x,y,r,rot=0,mood='happy',o={}){
+  const t=o.t??performance.now()/1000,dir=o.dir??1,sp=o.speed??0,sq=o.sq||[1,1],ink='#0d1a52';
+  if(o.gy!=null)drawShadow(ctx,x,o.gy,r,o.gy-(y+r));else if(!o.noShadow)drawShadow(ctx,x,y+r+2,r);
+  ctx.save();ctx.translate(x,y+r*(1-sq[1]));if(o.tilt)ctx.rotate(o.tilt);
+  // wapperende hoofdband
+  const fl=clamp(sp/9,0,1.3);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(let k=0;k<2;k++){ctx.strokeStyle=k?'#b51f18':'#e8392f';ctx.lineWidth=r*(k?.15:.19);ctx.beginPath();const bx=-dir*r*.8,by=-r*.5+k*r*.1;ctx.moveTo(bx,by);
+    for(let i=1;i<=4;i++){ctx.lineTo(bx-dir*i*r*(.2+.2*fl),by+i*r*.15*(1-fl*.75)+Math.sin(t*(7+11*fl)+i*1.3+k)*r*(.04+.07*fl)*i*.6);}ctx.stroke();}
+  ctx.restore();
+  ctx.scale(sq[0],sq[1]);
+  // lijf
+  const gr=ctx.createRadialGradient(-r*.38,-r*.42,r*.08,0,0,r*1.05);gr.addColorStop(0,'#8aa3ff');gr.addColorStop(.5,'#3a5cf0');gr.addColorStop(1,'#1a2e9a');
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.clip();
+  ctx.save();ctx.rotate(rot);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=r*.09;ctx.setLineDash([r*.55,r*.4]);ctx.beginPath();ctx.arc(0,0,r*.8,0,7);ctx.stroke();ctx.setLineDash([]);
+  ctx.restore();
+  ctx.fillStyle='rgba(10,20,60,.22)';ctx.beginPath();ctx.ellipse(r*.15,r*.75,r*1.1,r*.55,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8392f';ctx.beginPath();ctx.moveTo(-r,-r*.68);ctx.quadraticCurveTo(0,-r*.86,r,-r*.68);ctx.lineTo(r,-r*.44);ctx.quadraticCurveTo(0,-r*.62,-r,-r*.44);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=r*.05;ctx.beginPath();ctx.moveTo(-r,-r*.57);ctx.quadraticCurveTo(0,-r*.75,r,-r*.57);ctx.stroke();
+  ctx.restore();
+  ctx.lineWidth=Math.max(1.6,r*.1);ctx.strokeStyle=ink;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.ellipse(-r*.45,-r*.3,r*.16,r*.09,-.7,0,7);ctx.fill();
+  // gezicht
+  const ex=[dir*r*.02,dir*r*.48],ey=-r*.08,big=(mood==='scared'||mood==='excited'?1.18:1)*1.12,lk=o.look||[dir*.7,mood==='sad'?.5:0];
+  ctx.lineCap='round';
+  if(mood==='cool'){ctx.fillStyle=ink;const x0=Math.min(ex[0],ex[1])-r*.24,x1=Math.max(ex[0],ex[1])+r*.24;rrect(ctx,x0,ey-r*.15,x1-x0,r*.3,r*.1);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=r*.05;ctx.beginPath();ctx.moveTo(x0+r*.1,ey-r*.05);ctx.lineTo(x0+r*.22,ey-r*.1);ctx.stroke();}
+  else if(mood==='dizzy'){for(const e of ex){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e,ey,r*.2,0,7);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=r*.05;ctx.beginPath();for(let a=0;a<12.5;a+=.4){const rr=r*.015*a;ctx.lineTo(e+Math.cos(a+t*9)*rr,ey+Math.sin(a+t*9)*rr);}ctx.stroke();}}
+  else{const lid=mood==='determined'?.42:mood==='sad'?.3:blinkAt(t+(o.seed||0));
+    for(const e of ex){ctx.save();ctx.beginPath();ctx.ellipse(e,ey,r*.19*big,r*.24*big,0,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.clip();
+      ctx.fillStyle=ink;ctx.beginPath();ctx.arc(e+lk[0]*r*.07,ey+lk[1]*r*.08+r*.02,r*(mood==='scared'?.07:.115),0,7);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e+lk[0]*r*.07+r*.04,ey+lk[1]*r*.08-r*.03,r*.035,0,7);ctx.fill();
+      if(lid>0){ctx.fillStyle='#3354e8';ctx.fillRect(e-r*.3,ey-r*.3,r*.6,r*.48*lid+r*.02);}
+      ctx.restore();ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1,r*.05);ctx.beginPath();ctx.ellipse(e,ey,r*.19*big,r*.24*big,0,0,7);ctx.stroke();}
+    ctx.strokeStyle=ink;ctx.lineWidth=r*.09;
+    const by=ey-r*.33*big;
+    for(let i=0;i<2;i++){const e=ex[i],inner=(i===0?1:-1)*dir;let a=0,dy=0;
+      if(mood==='determined'){a=.35*inner;dy=r*.06;}else if(mood==='scared'){a=-.15*inner;dy=-r*.08;}else if(mood==='sad'){a=-.35*inner;}else if(mood==='excited'){dy=-r*.06;}
+      ctx.save();ctx.translate(e,by+dy);ctx.rotate(a*dir);ctx.beginPath();ctx.moveTo(-r*.15,0);ctx.quadraticCurveTo(0,mood==='happy'||mood==='excited'?-r*.07:0,r*.15,0);ctx.stroke();ctx.restore();}}
+  const mx=dir*r*.26,my=r*.36;ctx.lineWidth=Math.max(1.4,r*.08);
+  if(mood==='happy'||mood==='cool'){ctx.strokeStyle='#fff';ctx.beginPath();if(mood==='cool'){ctx.moveTo(mx-r*.18,my);ctx.quadraticCurveTo(mx+r*.05,my+r*.12,mx+r*.2,my-r*.06);}else ctx.arc(mx,my-r*.12,r*.22,.35,Math.PI-.35);ctx.stroke();
+    if(mood==='happy'){ctx.fillStyle='rgba(255,140,170,.55)';for(const e of [ex[0]-dir*r*.12,ex[1]+dir*r*.12]){ctx.beginPath();ctx.ellipse(e,my-r*.08,r*.1,r*.06,0,0,7);ctx.fill();}}}
+  else if(mood==='excited'){ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(mx-r*.24,my-r*.06);ctx.quadraticCurveTo(mx,my+r*.42,mx+r*.24,my-r*.06);ctx.closePath();ctx.fill();ctx.fillStyle='#ff6b7a';ctx.beginPath();ctx.ellipse(mx,my+r*.13,r*.1,r*.06,0,0,7);ctx.fill();}
+  else if(mood==='determined'){ctx.fillStyle='#fff';rrect(ctx,mx-r*.2,my-r*.08,r*.4,r*.15,r*.05);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=r*.04;ctx.stroke();ctx.beginPath();for(const k of [-.07,0,.07]){ctx.moveTo(mx+k*r,my-r*.08);ctx.lineTo(mx+k*r,my+r*.07);}ctx.stroke();}
+  else if(mood==='scared'){ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(mx,my,r*.11,r*.15,0,0,7);ctx.fill();}
+  else if(mood==='sad'){ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(mx,my+r*.16,r*.17,Math.PI*1.2,Math.PI*1.8);ctx.stroke();}
+  else if(mood==='dizzy'){ctx.strokeStyle='#fff';ctx.beginPath();for(let i=0;i<=8;i++)ctx.lineTo(mx-r*.2+i*r*.05,my+Math.sin(i*1.6+t*10)*r*.04);ctx.stroke();}
+  ctx.restore();
+  if(mood==='dizzy'){for(let i=0;i<3;i++){const a=t*4+i*2.1;ctx.fillStyle='#ffd23f';ctx.strokeStyle=ink;ctx.lineWidth=1;star5(ctx,x+Math.cos(a)*r*1.05,y-r*1.15+Math.sin(a)*r*.28,r*.22,a);ctx.fill();ctx.stroke();}}
+}
+
+/* ================= effecten ================= */
+function fxInit(L){L.fx={p:[],shake:0,flash:0};L.sq=null;L.emit={};}
+function fxAdd(L,o){if(!L.fx)fxInit(L);const P=L.fx.p;if(P.length>320)P.shift();P.push(Object.assign({wx:0,ox:0,oy:0,vx:0,vy:0,g:0,drag:0,life:0,max:1,size:4,col:'#fff',type:'dot',rot:0,vr:0},o));}
+function burst(L,wx,ox,oy,n,o){for(let i=0;i<n;i++){const a=(o.a0??0)+(o.spread??Math.PI*2)*Math.random(),sp=(o.sp??120)*(.35+Math.random()*.85);
+  fxAdd(L,{wx,ox:ox+(o.jx||0)*(Math.random()-.5),oy:oy+(o.jy||0)*(Math.random()-.5),vx:Math.cos(a)*sp+(o.bvx||0),vy:Math.sin(a)*sp+(o.bvy||0),g:o.g??0,drag:o.drag??1.5,max:(o.life??.7)*(.6+Math.random()*.7),size:(o.size??4)*(.6+Math.random()*.8),col:Array.isArray(o.col)?o.col[i%o.col.length]:o.col,type:o.type||'dot',vr:(Math.random()-.5)*12,grow:o.grow,len:o.len});}}
+function emit(L,key,rate,h,fn){L.emit=L.emit||{};L.emit[key]=(L.emit[key]||0)+rate*h;while(L.emit[key]>=1){L.emit[key]--;fn();}}
+function fxStep(L,dt){const F=L.fx;if(!F)return;F.shake=Math.max(0,F.shake-dt*28);F.flash=Math.max(0,F.flash-dt*2.5);
+  for(const p of F.p){p.life+=dt;const d=Math.exp(-p.drag*dt);p.vx*=d;p.vy=p.vy*d+p.g*dt;p.ox+=p.vx*dt;p.oy+=p.vy*dt;p.rot+=p.vr*dt;}F.p=F.p.filter(p=>p.life<p.max);if(L.sq){L.sq.t+=dt;if(L.sq.t>1.2)L.sq=null;}}
+const BACK={fire:1,puff:1,line:1};
+function fxDraw(ctx,L,S,gy,layer){const F=L.fx;if(!F)return;for(const p of F.p){if(layer&&(layer==='back')!==!!BACK[p.type])continue;const k=1-p.life/p.max,x=S(p.wx)+p.ox,y=gy+p.oy;ctx.save();ctx.globalAlpha=clamp(k*1.7,0,1);
+  if(p.type==='dot'){ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(x,y,p.size,0,7);ctx.fill();}
+  else if(p.type==='puff'){ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(x,y,p.size*(1+(1-k)*(p.grow??1.6)),0,7);ctx.fill();}
+  else if(p.type==='fire'){ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(x,y,p.size*(.4+k*.8),0,7);ctx.fill();}
+  else if(p.type==='conf'){ctx.translate(x,y);ctx.rotate(p.rot);ctx.scale(1,Math.cos(p.life*9));ctx.fillStyle=p.col;ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);}
+  else if(p.type==='star'){ctx.fillStyle=p.col;ctx.strokeStyle='#0d1a52';ctx.lineWidth=1;star5(ctx,x,y,p.size,p.rot);ctx.fill();ctx.stroke();}
+  else if(p.type==='line'){ctx.strokeStyle=p.col;ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(p.len||30),y);ctx.stroke();}
+  else if(p.type==='text'){ctx.globalAlpha=clamp(k*2.2,0,1);const s=1+Math.max(0,.18-p.life)*3;label(ctx,p.text,x,y,p.col,{align:'center',font:`700 ${Math.round(p.size*s)}px ${HAND}`,hw:7});}
+  ctx.restore();}}
+const sqv=L=>{const q=L.sq;if(!q)return [1,1];const a=q.a*Math.exp(-q.t*6)*Math.cos(q.t*19);return [1+a*.6,1-a];};
+const squash=(L,a)=>{L.sq={a,t:0};};
+const shake=(L,s)=>{if(L.fx)L.fx.shake=Math.max(L.fx.shake,s);};
+function popText(L,wx,oy,text,col,size=28){fxAdd(L,{type:'text',wx,oy,vy:-46,drag:2.2,max:1.5,text,col:col||C.red,size});}
+const CONF=['#ffd23f','#e8392f','#3a5cf0','#16a34a','#ff8fd1','#22c3e6'];
+function confetti(L,wx,oy,n=46){burst(L,wx,0,oy,n,{a0:-Math.PI*.92,spread:Math.PI*.84,sp:330,g:460,drag:.9,life:1.8,size:9,type:'conf',col:CONF});}
+const dustCol=()=>C.dark?'rgba(200,215,245,.32)':'rgba(110,120,150,.3)';
+function dust(L,wx,ox,oy,n=8,o={}){burst(L,wx,ox,oy,n,{a0:o.a0??-Math.PI,spread:o.spread??Math.PI,sp:o.sp??80,g:-15,drag:2.6,life:o.life??.7,size:o.size??5,type:'puff',col:dustCol(),bvx:o.bvx||0});}
+function stars(L,wx,ox,oy,n=7){burst(L,wx,ox,oy,n,{sp:190,g:260,drag:1.4,life:.9,size:7,type:'star',col:'#ffd23f'});}
+function speedLine(L,wx,ox,oy,r){fxAdd(L,{type:'line',wx,ox:ox-r*1.3-Math.random()*r,oy:oy+(Math.random()-.5)*r*1.6,vx:-260,drag:0,max:.25,len:14+Math.random()*24,col:A(C.ink,.3)});}
+function flame(L,wx,ox,oy,dirx,blue){const c=blue?['#7fd3ff','#b8e8ff','#4aa8ff']:['#ff9a2e','#ffd23f','#ff5a1f'];
+  fxAdd(L,{type:'fire',wx,ox,oy:oy+(Math.random()-.5)*4,vx:dirx*(160+Math.random()*110),vy:(Math.random()-.5)*40,drag:3,max:.22+Math.random()*.15,size:5+Math.random()*4,col:c[Math.random()*3|0]});
+  if(Math.random()<.35)fxAdd(L,{type:'puff',wx,ox:ox+dirx*10,oy,vx:dirx*(60+Math.random()*50),vy:-20-Math.random()*20,drag:2,max:.7,size:4,col:dustCol(),grow:2});}
+
+/* ================= schermen ================= */
+const scr={map:$('#map'),level:$('#level')};
+let L=null,bannerT=0;
+const keys={gas:false,brake:false};
+const levelIndex=id=>LEVELS.findIndex(l=>l.id===id);
+const unlocked=i=>save.open||i<=0||(save.stars[LEVELS[i-1].id]||0)>0;
+const starStr=(n,max=3)=>`<span aria-label="${n} van ${max} sterren">${'★'.repeat(n)}<span class="off">${'★'.repeat(max-n)}</span></span>`;
+const totalStars=()=>LEVELS.reduce((s,l)=>s+(save.stars[l.id]||0),0);
+const STAR=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="${f?'var(--yellow)':'none'}" stroke="${f?'#14224a':'var(--grid2)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
+function muteIcon(){const on=!save.mute;return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on?'<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;}
+function syncMute(){for(const b of [$('#muteBtn'),$('#muteBtn2')]){b.innerHTML=muteIcon();b.setAttribute('aria-pressed',String(save.mute));b.title=save.mute?'Geluid is uit':'Geluid is aan';}}
+
+/* ---------- kaart ---------- */
+function worldState(w){const lv=LEVELS.filter(l=>l.w===w.id);const st=lv.reduce((s,l)=>s+(save.stars[l.id]||0),0);const done=lv.every(l=>(save.stars[l.id]||0)>0);const open=unlocked(levelIndex(lv[0].id));return {lv,st,max:lv.length*3,done,open};}
+function renderMap(){
+  $('#total').innerHTML=`<b>★ ${totalStars()}</b> / ${LEVELS.length*3}`;
+  $('#devBtn').textContent=save.open?'Developer modus (aan)':'Developer modus';
+  $('#worlds').innerHTML=WORLDS.map(w=>{const S=worldState(w);
+    return `<article class="card world${S.open?'':' locked'}" id="w${w.id}"><div class="whead"><span class="wnum">${w.id===6?'B':w.mark}</span><div><h3>${w.name}</h3><small>${w.sub}</small></div></div><p>${w.desc}</p><div class="lvls">${S.lv.map(l=>{const i=levelIndex(l.id),u=unlocked(i),s=save.stars[l.id]||0;
+      return `<button class="lvbtn" data-id="${l.id}"${u?'':' disabled'}><span>${l.id==='B'?'':`<b>${l.id}</b>`}${l.name}</span>${u?`<span class="stars">${starStr(s)}</span>`:'<span>op slot</span>'}</button>`;}).join('')}</div></article>`;}).join('');
+  drawMap();
+}
+function drawMap(){
+  const s=$('#mapSvg'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const narrow=W<640,m={l:narrow?28:44,r:narrow?18:34,t:narrow?30:48,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const fr=[.14,.3,.36,.6,.7,.94];
+  const P=WORLDS.map((w,i)=>[m.l+(i+.8)/6.4*pw,m.t+ph*(1-fr[i])]);
+  const all=[[m.l,m.t+ph],...P];
+  const path=pts=>{let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;d+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`;}return d;};
+  const states=WORLDS.map(worldState);
+  let cur=states.findIndex(x=>!x.done);if(cur<0)cur=WORLDS.length-1;
+  let h=`<defs><radialGradient id="bg1" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#7b97ff"/><stop offset=".55" stop-color="#3456e6"/><stop offset="1" stop-color="#1a2f9c"/></radialGradient><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--ink)"/></marker></defs>`;
+  const gs=24;h+='<g stroke="var(--grid)" stroke-width="1">';for(let x=m.l;x<=m.l+pw;x+=gs)h+=`<line x1="${x}" y1="${m.t}" x2="${x}" y2="${m.t+ph}"/>`;for(let y=m.t+ph;y>=m.t;y-=gs)h+=`<line x1="${m.l}" y1="${y}" x2="${m.l+pw}" y2="${y}"/>`;h+='</g>';
+  h+=`<path d="M${m.l},${m.t+ph} V${m.t-6}" stroke="var(--ink)" stroke-width="2" marker-end="url(#ar)"/><path d="M${m.l},${m.t+ph} H${m.l+pw+8}" stroke="var(--ink)" stroke-width="2" marker-end="url(#ar)"/>`;
+  h+=`<text x="${m.l+pw}" y="${m.t+ph+22}" text-anchor="end" font-family="${HAND}" font-weight="700" font-size="16" fill="var(--ink)">t (lessen)</text><text x="${m.l+10}" y="${m.t+4}" font-family="${HAND}" font-weight="700" font-size="16" fill="var(--ink)">x (wat je kunt)</text>`;
+  h+=`<path d="${path(all)}" fill="none" stroke="var(--soft)" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/>`;
+  h+=`<path d="${path(all.slice(0,cur+2))}" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>`;
+  const r=narrow?15:19;
+  WORLDS.forEach((w,i)=>{const [x,y]=P[i],S=states[i];const fill=S.done?'var(--blue)':S.open?'var(--yellow)':'var(--paper)',tc=S.done?'#fff':S.open?'#14224a':'var(--soft)';
+    h+=`<g class="node" data-w="${w.id}" tabindex="0" role="button" aria-label="${w.mark} ${w.name}, ${S.st} van ${S.max} sterren${S.open?'':', op slot'}"><circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${S.open?'var(--ink)':'var(--soft)'}" stroke-width="2"${S.open?'':' stroke-dasharray="4 3"'}/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="middle" font-family="${HAND}" font-weight="700" font-size="${narrow?14:17}" fill="${tc}">${i===5?'B':i+1}</text>`;
+    const lx=x-r-6,ly=y-r-6;
+    if(narrow){h+=`<text x="${x}" y="${y-r-8}" text-anchor="middle" font-family="${HAND}" font-weight="700" font-size="14" fill="var(--ink)" paint-order="stroke" stroke="var(--paper)" stroke-width="4">${i===5?'boss':w.mark}</text>`;}
+    else{h+=`<text x="${lx}" y="${ly-12}" text-anchor="end" font-family="${HAND}" font-weight="700" font-size="18" fill="var(--ink)" paint-order="stroke" stroke="var(--paper)" stroke-width="5">${esc(w.name)}</text><text x="${lx}" y="${ly+6}" text-anchor="end" font-family="${FONT}" font-size="13" fill="var(--soft)" paint-order="stroke" stroke="var(--paper)" stroke-width="4">${i===5?'alles door elkaar':w.mark} · ★ ${S.st}/${S.max}</text>`;}
+    h+='</g>';});
+  const [bx,by]=P[cur],br=narrow?11:14;
+  h+=`<g transform="translate(${bx+r+br*.4},${by+r*.2})" aria-hidden="true"><ellipse cx="0" cy="${br+2}" rx="${br*.8}" ry="${br*.2}" fill="rgba(10,20,50,.2)"/><g class="bob"><path d="M${-br*.8} ${-br*.42} l${-br*.55} ${br*.2} l${-br*.35} ${-br*.25}" stroke="#e8392f" stroke-width="${br*.18}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle r="${br}" fill="url(#bg1)" stroke="#0d1a52" stroke-width="1.8"/><path d="M${-br*.9} ${-br*.4} Q0 ${-br*.78} ${br*.9} ${-br*.4}" stroke="#e8392f" stroke-width="${br*.26}" fill="none"/><ellipse cx="${br*.1}" cy="${-br*.06}" rx="${br*.19}" ry="${br*.23}" fill="#fff"/><ellipse cx="${br*.5}" cy="${-br*.06}" rx="${br*.19}" ry="${br*.23}" fill="#fff"/><circle cx="${br*.17}" cy="${-br*.06}" r="${br*.1}" fill="#0d1a52"/><circle cx="${br*.57}" cy="${-br*.06}" r="${br*.1}" fill="#0d1a52"/><path d="M${br*.1} ${br*.32} Q${br*.32} ${br*.55} ${br*.56} ${br*.32}" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></g>`;
+  if(!states[5].done){const [gx,gy]=P[5],gr=narrow?11:15;h+=`<g transform="translate(${gx+r+gr+4},${gy+4})" aria-hidden="true"><path d="M${-gr},${gr*.7}V${-gr*.1}A${gr},${gr} 0 0 1 ${gr},${-gr*.1}V${gr*.7}l${-gr/2},${-gr*.3}l${-gr/2},${gr*.3}l${-gr/2},${-gr*.3}l${-gr/2},${gr*.3}z" fill="var(--paper)" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 3"/><ellipse cx="${-gr*.32}" cy="${-gr*.15}" rx="${gr*.13}" ry="${gr*.2}" fill="var(--ink)"/><ellipse cx="${gr*.28}" cy="${-gr*.15}" rx="${gr*.13}" ry="${gr*.2}" fill="var(--ink)"/></g>`;}
+  s.innerHTML=h;
+}
+function focusWorld(id){const el=$('#w'+id);if(!el)return;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200);const b=el.querySelector('.lvbtn:not(:disabled)');if(b)b.focus({preventScroll:true});}
+function showMap(){if(L&&(L.state==='run'||L.state==='count'))L.state='edit';closeOverlays();scr.level.hidden=true;scr.map.hidden=false;renderMap();enter(scr.map);scr.map.scrollTop=0;scr.map.focus({preventScroll:true});}
+
+/* ---------- level ---------- */
+function openLevel(id,quiet){
+  const def=LEVELS.find(l=>l.id===id);if(!def)return;const K=KINDS[def.kind];const p=def.gen?def.gen():def.p;
+  closeOverlays();keys.gas=keys.brake=false;
+  L={def,K,p,id,attempts:0,hint:false,state:'edit',inp:{},hist:[],tr:[],speed:1,done:null,sim:null,anim:0,clock:0,g:null};
+  K.init&&K.init(L);
+  const w=WORLDS.find(x=>x.id===def.w);
+  $('#lvWorld').textContent=w.id===6?`Boss · ${w.sub}`:`${w.mark} · ${w.name} · ${w.sub}`;
+  $('#lvTitle').textContent=id==='B'?def.name:`${id} · ${def.name}`;
+  $('#mText').innerHTML=def.text(p);
+  $('#mGiven').innerHTML=def.given(p).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('#formula').innerHTML=`<h3>Spiekhoek ${w.mark}</h3>`+w.formula;
+  $('#touch').hidden=!K.touch;
+  $('#graphCv').style.touchAction=K.drag?'none':'pan-y';
+  $('#toast').hidden=true;$('#count').hidden=true;
+  fxInit(L);scr.map.hidden=true;scr.level.hidden=false;if(!quiet){enter(scr.level);scr.level.scrollTop=0;}
+  if(quiet){toast('Nieuwe waarden!',1400);sfx.pass();}else{const bn=$('#banner');bn.innerHTML=`<span>${id==='B'?'Laatste gevecht':'Level '+id}</span><b>${esc(def.name)}</b>`;bn.hidden=false;bn.classList.remove('go');void bn.offsetWidth;bn.classList.add('go');clearTimeout(bannerT);bannerT=setTimeout(()=>{bn.hidden=true;},2300);}scr.level.focus({preventScroll:true});
+  renderCtrl();syncStars();
+}
+function syncStars(){$('#lvStars').innerHTML=starStr(save.stars[L.id]||0);}
+function renderCtrl(){
+  const run=L.state==='run'||L.state==='count';
+  $('#ctrl').innerHTML=L.K.controls(L)+`<div class="row"><button class="btn primary big" id="go">${run?'Stop ■':(L.K.goLabel?L.K.goLabel(L):'Start ▶')}</button>${L.K.noTempo?'':`<button class="btn big" id="tempo" title="Afspeelsnelheid">Tempo ${L.speed}×</button>`}</div>${L.K.foot?L.K.foot(L):''}`;
+  $('#go').addEventListener('click',go);
+  const t=$('#tempo');if(t)t.addEventListener('click',()=>{L.speed=L.speed===1?2:L.speed===2?.5:1;t.textContent=`Tempo ${String(L.speed).replace('.',',')}×`;sfx.click();});
+  L.K.bind&&L.K.bind(L);
+  setRunning(run);
+}
+function setRunning(b){for(const el of $('#ctrl').querySelectorAll('input,.opt,[data-lock]'))el.disabled=b;const g=$('#go');if(g){g.textContent=b?'Stop ■':(L.K.goLabel?L.K.goLabel(L):'Start ▶');g.classList.toggle('primary',!b);}L.K.running&&L.K.running(L,b);}
+function field(id,lab,unit,min,max,step,val){const d=decs(step);return `<div class="field"><label for="f-${id}">${lab}</label><div class="frow"><input type="range" id="r-${id}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${esc(lab.replace(/<[^>]+>/g,''))} schuifregelaar"><span class="numbox"><input id="f-${id}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${fmt(val,d)}"><span class="unit">${unit}</span></span></div></div>`;}
+function bindField(id,onSet){
+  const r=$('#r-'+id),f=$('#f-'+id);if(!r)return;const st=+r.step,d=decs(st);
+  const set=(v,from)=>{v=clamp(+(Math.round(v/st)*st).toFixed(d),+r.min,+r.max);L.inp[id]=v;if(from!=='r')r.value=v;f.value=fmt(v,d);onSet&&onSet(v);};
+  r.addEventListener('input',()=>set(+r.value,'r'));
+  f.addEventListener('change',()=>{const v=num(f.value);if(isNaN(v)){f.value=fmt(L.inp[id],d);toast('Typ een getal, bijvoorbeeld 12,5');return;}set(v,'f');});
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();f.dispatchEvent(new Event('change'));go();}});
+  if(L.inp[id]===undefined)L.inp[id]=+r.value;
+}
+function go(){
+  if(!L)return;
+  if(L.state==='run'||L.state==='count'){L.state='edit';L.K.reset&&L.K.reset(L);setRunning(false);$('#count').hidden=true;toast('Gestopt');return;}
+  if(L.state!=='edit')return;
+  closeOverlays();$('#toast').hidden=true;
+  if(L.K.start(L)===false)return;
+  $('#banner').hidden=true;
+  L.attempts++;L.done=null;L.clock=0;L.tr=[];L.lastPush=-1;
+  fxInit(L);L.cam=null;L.cdTick=L.K.cdTick||.5;L.cd=3*L.cdTick;L.state='count';
+  showCount('3');sfx.tick();
+  setRunning(true);
+  if(L.K.touch)$('#tGas').focus({preventScroll:true});else if(L.K.brakeKey)scr.level.focus({preventScroll:true});
+}
+function push(L,t,y,y2){if(L.done)return;if(L.clock-L.lastPush>=1/40||L.tr.length===0){L.tr.push(y2===undefined?[t,y]:[t,y,y2]);L.lastPush=L.clock;}}
+function finish(L,ok,msg,stars){if(L.done)return;if(L.tr.length&&L.sim)L.tr.push(L.K.lastPt?L.K.lastPt(L):L.tr[L.tr.length-1]);L.done={ok,msg,stars};L.state='after';L.after=ok?1.5:1.7;ok?sfx.win():sfx.fail();}
+let toastT=0;
+function toast(msg,ms=1800){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},ms);}
+function showCount(t){const c=$('#count');c.hidden=false;c.textContent=t;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');}
+function enter(el){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');}
+function retry(){closeOverlays();if(!L)return;fxInit(L);L.cam=null;if(L.tr.length>1){L.hist.push(L.tr);if(L.hist.length>3)L.hist.shift();}L.tr=[];L.state='edit';L.done=null;L.K.reset&&L.K.reset(L);renderCtrl();}
+
+/* ---------- resultaat ---------- */
+function workTable(rows){return `<table class="work"><tbody>${rows.map(([a,b])=>`<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;}
+function showResult(){
+  const ok=L.done.ok,K=L.K;
+  let s=0;if(ok){s=L.done.stars??(L.attempts<=1?3:L.attempts===2?2:1);if(L.hint)s=Math.min(s,2);s=clamp(s,1,3);}
+  const custom=K.result?K.result(L,ok,s):null;
+  if(ok&&!custom?.noStars){if(s>(save.stars[L.id]||0)){save.stars[L.id]=s;persist();}syncStars();}
+  $('#resTitle').textContent=custom?.title||(ok?'Gehaald!':'Net niet…');
+  $('#resTitle').className=ok?'ok':'no';
+  $('#resStars').innerHTML=custom?.noStars?'':[1,2,3].map(i=>STAR(i<=s)).join('');
+  if(!custom?.noStars)for(let i=0;i<s;i++)setTimeout(()=>sfx.star(i),350+i*260);
+  $('#resMsg').innerHTML=L.done.msg;
+  const showWork=ok||L.hint;
+  $('#resWork').innerHTML=showWork?`<h3 class="worktitle">${custom?.workTitle||'Uitwerking'}</h3>`+workTable(L.def.sol(L)):'';
+  const nx=LEVELS[levelIndex(L.id)+1];
+  let b='';
+  if(custom?.btns)b=custom.btns;
+  else if(ok){b=`<button class="btn" data-a="fresh">Nieuwe opgave ↻</button>`+(nx?`<button class="btn primary" data-a="next">Volgende level ▶</button>`:`<button class="btn primary" data-a="map">Naar de kaart</button>`);}
+  else{b=`<button class="btn primary" data-a="retry">Opnieuw proberen</button>`+(L.hint?'':`<button class="btn" data-a="hint">Toon uitwerking (max. 2★)</button>`)+`<button class="btn" data-a="map">Kaart</button>`;}
+  $('#resBtns').innerHTML=b;
+  $('#res').hidden=false;
+  const f=$('#resBtns .primary')||$('#resBtns button');f&&f.focus({preventScroll:true});
+}
+$('#resBtns').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;sfx.click();
+  if(a==='retry')retry();
+  else if(a==='fresh')openLevel(L.id,true);
+  else if(a==='map')showMap();
+  else if(a==='next'){const nx=LEVELS[levelIndex(L.id)+1];if(nx)openLevel(nx.id);}
+  else if(a==='hint'){L.hint=true;$('#resWork').innerHTML='<h3 class="worktitle">Uitwerking</h3>'+workTable(L.def.sol(L));e.target.remove();}
+  else if(L.K.action)L.K.action(L,a);
+});
+
+/* ---------- spiekbriefje ---------- */
+function mini(type,kind){const w=96,h=62,o=9;const X=t=>o+t*(w-2*o),Y=y=>h-o-y*(h-2*o);
+  const f={xt:{stil:()=>.45,cons:t=>.08+.8*t,vers:t=>.06+.86*t*t,vert:t=>.06+.86*(1-(1-t)**2)},vt:{stil:()=>0,cons:()=>.62,vers:t=>.12+.76*t,vert:t=>.88-.76*t}}[kind][type];
+  let d='';for(let i=0;i<=24;i++){const t=i/24;d+=(i?'L':'M')+X(t).toFixed(1)+','+Y(f(t)).toFixed(1);}
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="M${o},${h-o}V3M${o},${h-o}H${w-3}" stroke="var(--ink)" stroke-width="1.5" fill="none"/><text x="${w-4}" y="${h-o-4}" font-size="10" text-anchor="end" fill="var(--soft)">t</text><text x="${o+4}" y="10" font-size="10" fill="var(--soft)">${kind==='xt'?'x':'v'}</text><path d="${d}" stroke="var(--blue)" stroke-width="${type==='stil'&&kind==='vt'?4:2.6}" fill="none" stroke-linecap="round"/></svg>`;}
+function buildCheat(){
+  $('#cheatBody').innerHTML=WORLDS.filter(w=>w.cheat).map(w=>`<section><h3>${w.mark} ${w.sub}</h3>${w.cheat}</section>`).join('');
+  const rows=[['Stilstand','stil'],['Constante snelheid','cons'],['Versnellen','vers'],['Vertragen','vert']];
+  $('#cheatBody').insertAdjacentHTML('beforeend',`<section class="minis"><h3>Herkennen</h3><table><thead><tr><th scope="col"></th><th scope="col">(x,t)</th><th scope="col">(v,t)</th></tr></thead><tbody>${rows.map(([n,k])=>`<tr><td>${n}</td><td>${mini(k,'xt')}</td><td>${mini(k,'vt')}</td></tr>`).join('')}</tbody></table></section>`);
+}
+function openCheat(){buildCheat();$('#cheat').hidden=false;$('#cheatClose').focus({preventScroll:true});}
+function closeOverlays(){for(const id of ['res','cheat','ask','dev'])$('#'+id).hidden=true;}
+const DEV_CODE='78910';
+function openDev(){
+  const b=$('#devBody');
+  if(save.open){b.innerHTML=`<p class="resmsg devon">Developer modus staat <b>aan</b>: alle levels, ook de boss, zijn open.</p><div class="btns"><button class="btn" id="devOff">Developer modus uit</button><button class="btn primary" id="devClose">Sluiten</button></div>`;
+    $('#devOff').addEventListener('click',()=>{save.open=false;persist();renderMap();sfx.click();openDev();});
+    $('#devClose').addEventListener('click',()=>{$('#dev').hidden=true;});}
+  else{b.innerHTML=`<form class="devform" id="devForm" novalidate><label for="devCode">Voer de developercode in om alle levels te openen</label><div class="devrow"><input id="devCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" spellcheck="false"><button class="btn primary" type="submit">Ontgrendel</button></div><p class="deverr" id="devErr" aria-live="polite"></p></form><div class="btns" style="margin-top:4px"><button class="btn" id="devClose">Annuleren</button></div>`;
+    $('#devForm').addEventListener('submit',e=>{e.preventDefault();const inp=$('#devCode');
+      if(inp.value.trim()===DEV_CODE){save.open=true;persist();renderMap();sfx.win();openDev();}
+      else{inp.classList.remove('bad');void inp.offsetWidth;inp.classList.add('bad');$('#devErr').textContent='Verkeerde code.';inp.select();sfx.fail();}});
+    $('#devClose').addEventListener('click',()=>{$('#dev').hidden=true;});}
+  $('#dev').hidden=false;
+  const f=$('#devCode')||$('#devClose');f&&f.focus();
+}
+
+/* ---------- invoer ---------- */
+document.addEventListener('keydown',e=>{
+  if(!$('#cheat').hidden||!$('#ask').hidden||!$('#dev').hidden){if(e.key==='Escape'){$('#cheat').hidden=true;$('#ask').hidden=true;$('#dev').hidden=true;}return;}
+  if(!$('#res').hidden){if(e.key==='Escape'){retry();}return;}
+  if(!L||scr.level.hidden)return;
+  const typing=e.target.tagName==='INPUT'&&e.target.type!=='range';
+  if(L.K.touch&&!typing){if(['ArrowRight','d','D'].includes(e.key)){keys.gas=true;e.preventDefault();}if(['ArrowLeft','a','A'].includes(e.key)){keys.brake=true;e.preventDefault();}}
+  if(e.code==='Space'&&L.K.brakeKey&&L.state==='count'&&!typing){e.preventDefault();toast('Nog niet! Wacht op het hert.');return;}
+  if(e.code==='Space'&&L.K.brakeKey&&L.state==='run'&&!typing){e.preventDefault();L.K.brakeKey(L);return;}
+  if(L.K.key&&L.K.key(L,e))return;
+  if(e.key==='Enter'&&!typing&&e.target.tagName!=='BUTTON'&&e.target.type!=='range'&&L.state==='edit'){e.preventDefault();go();}
+});
+document.addEventListener('keyup',e=>{if(['ArrowRight','d','D'].includes(e.key))keys.gas=false;if(['ArrowLeft','a','A'].includes(e.key))keys.brake=false;});
+window.addEventListener('blur',()=>{keys.gas=keys.brake=false;});
+for(const [id,k] of [['tGas','gas'],['tBrake','brake']]){const b=$('#'+id);
+  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('held');try{b.setPointerCapture(e.pointerId);}catch(x){}};
+  const off=()=>{keys[k]=false;b.classList.remove('held');};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault());}
+const gcv=$('#graphCv');
+gcv.addEventListener('pointerdown',e=>{if(L&&L.K.gdown)L.K.gdown(L,e,gcv);});
+gcv.addEventListener('pointermove',e=>{if(L&&L.K.gmove)L.K.gmove(L,e,gcv);});
+for(const ev of ['pointerup','pointercancel'])gcv.addEventListener(ev,e=>{if(L&&L.K.gup)L.K.gup(L,e,gcv);});
+$('#sceneCv').addEventListener('pointerdown',e=>{if(L&&L.K.sdown)L.K.sdown(L,e);});
+
+/* ---------- lus ---------- */
+let last=performance.now(),hudCache='',readCache='';
+let paused=false;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  if(!paused)tick(dt);
+}
+function tick(dt){
+  if(!L||scr.level.hidden)return;
+  L.anim+=dt;
+  L.fdt=dt;fxStep(L,dt);
+  if(L.state==='count'){const tk=L.cdTick||.5,b=Math.ceil(L.cd/tk);L.cd-=dt;const a=Math.ceil(L.cd/tk);if(a!==b&&a>0){sfx.tick();showCount(String(a));}
+    if(L.cd<=0){L.state='run';sfx.go();showCount('GO!');L.K.onGo&&L.K.onGo(L);setTimeout(()=>{if(L&&L.state!=='count')$('#count').hidden=true;},550);}}
+  else if(L.state==='run'||L.state==='after'){let rem=dt*(L.state==='run'?L.speed:1);
+    while(rem>1e-9){const h=Math.min(rem,1/120);L.clock+=h;L.K.step(L,h);rem-=h;if(L.state!=='run'&&L.state!=='after')break;}
+    if(L.state==='after'){L.after-=dt;if(L.after<=0){L.state='result';showResult();}}}
+  render();
+}
+function render(){
+  const a=fit($('#sceneCv')),F=L.fx;a.ctx.fillStyle=C.paper;a.ctx.fillRect(0,0,a.W,a.H);a.ctx.save();
+  if(F&&F.shake>.3)a.ctx.translate((Math.random()-.5)*F.shake,(Math.random()-.5)*F.shake);
+  L.K.scene(a.ctx,a.W,a.H,L);a.ctx.restore();
+  if(F&&F.flash>0){a.ctx.fillStyle=`rgba(255,255,255,${(F.flash*.55).toFixed(3)})`;a.ctx.fillRect(0,0,a.W,a.H);}
+  const b=fit($('#graphCv'));L.g=L.K.graph(b.ctx,b.W,b.H,L);
+  const hd=(L.K.hud?L.K.hud(L):[]).map(([t,c])=>`<span class="chip${c?' '+c:''}">${esc(t)}</span>`).join('');
+  if(hd!==hudCache){$('#hud').innerHTML=hd;hudCache=hd;}
+  const rd=L.K.read?L.K.read(L):'';if(rd!==readCache){$('#gRead').textContent=rd;readCache=rd;}
+  const gt=L.K.gtitle(L);if($('#gTitle').textContent!==gt)$('#gTitle').textContent=gt;
+}
+
+/* ================= spelsoorten ================= */
+const SC=(W,H)=>clamp(Math.min(W/760,H/300),.62,1.1);
+const ease=x=>x*x*(3-2*x);
+const startLine=(ctx,x,gy,s)=>{ctx.save();ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy-56*s);ctx.stroke();ctx.restore();label(ctx,'start',x,gy-64*s,C.ink,{align:'center',font:`700 ${Math.round(16*s)}px ${HAND}`});};
+const devCls=d=>Math.abs(d)<=1.2?'good':Math.abs(d)<=3?'warn':'bad';
+const sgn=n=>(n>0?'+':'')+fmt(n,1);
+const moodRun=(L,v)=>L.state==='count'?'determined':v>9?'excited':v>.3?'determined':'happy';
+
+const KINDS={
+
+/* ---------- §1 Het Station ---------- */
+station:{
+  gtitle:()=>'(x,t)-diagram',
+  controls(L){const p=L.p;
+    if(p.vb!=null)return `<h3>Jouw keuze</h3>${field('ve',`Eindsnelheid ${V('v','e')}`,'m/s',0,30,.1,L.inp.ve??8)}<p class="note">Je begint met ${V('v','b')} = ${fmt(p.vb)} m/s en versnelt (of vertraagt) eenparig tot ${V('v','e')}.</p>`;
+    return `<h3>Jouw keuze</h3>${p.kmh?field('v',`Snelheid ${V('v')}`,'km/h',0,100,1,L.inp.v??30):field('v',`Snelheid ${V('v')}`,'m/s',0,30,.1,L.inp.v??8)}<p class="note">${p.kmh?'Let op: de meter is in km/h, de afstand in meters.':'Je rolt de hele weg met deze constante snelheid.'}</p>`;},
+  bind(L){bindField(L.p.vb!=null?'ve':'v');},
+  start(L){const p=L.p;let vb,ve;
+    if(p.vb!=null){vb=p.vb;ve=L.inp.ve;}else{vb=ve=p.kmh?L.inp.v/3.6:L.inp.v;}
+    if(vb+ve<=0){toast('Met 0 m/s kom je nergens!');return false;}
+    L.sim={vb,ve,a:(ve*ve-vb*vb)/(2*p.dx),tA:2*p.dx/(vb+ve),x:0,v:vb,t:0,res:null,after:0,rot:0};},
+  onGo(L){const r=L.r||15;dust(L,0,-r*1.6,-3,12,{a0:-Math.PI*.95,spread:Math.PI*.5,sp:140,size:6});sfx.whoosh();},
+  reset(L){L.sim=null;},
+  step(L,h){const p=L.p,s=L.sim;if(!s)return;const r=L.r||15,tt=s.t+s.after;
+    if(!s.ding&&tt>=p.open[0]){s.ding=1;sfx.ding();}
+    if(!s.horn&&tt>=p.open[1]){s.horn=1;sfx.horn();dust(L,p.dx,60,-6,16,{sp:110,size:7,life:1.1});}
+    if(L.done){s.after+=h;if(s.res==='ok'&&!s.conf&&s.after>.35){s.conf=1;confetti(L,p.dx,-60);sfx.cheer();}return;}
+    s.t+=h;
+    if(s.t>=s.tA){s.t=s.tA;s.x=p.dx;s.v=s.ve;push(L,s.t,s.x);L.tr.push([s.t,s.x]);
+      const vt=p.kmh?` (${fmt(L.inp.v,0)} km/h = ${fmt(s.vb,2)} m/s)`:'';
+      if(s.tA<p.open[0]-1e-9){s.res='early';finish(L,false,`Je kwam aan op <b>t = ${fmt(s.tA,2)} s</b>${vt}, maar de deuren gingen pas open op ${fmt(p.open[0])} s. Je ging dus <b>te snel</b> en stuiterde tegen de deur.`);
+        sfx.bonk();stars(L,p.dx,-r*2,-r*1.4,9);popText(L,p.dx,-r*5,'BONK!',C.red,36);shake(L,10);squash(L,-.45);}
+      else if(s.tA>p.open[1]+1e-9){s.res='late';finish(L,false,`Je kwam aan op <b>t = ${fmt(s.tA,2)} s</b>${vt}. De deuren gingen al dicht op ${fmt(p.open[1])} s. Je ging <b>te langzaam</b>.`);popText(L,p.dx,-r*5,'Trein gemist…',C.soft,26);}
+      else{s.res='ok';finish(L,true,`Je rolde de trein in op <b>t = ${fmt(s.tA,2)} s</b>${vt}. Precies op tijd!`);popText(L,p.dx*.8,-r*8,'Precies op tijd!',C.green,30);}
+      return;}
+    s.x=s.vb*s.t+.5*s.a*s.t*s.t;s.v=s.vb+s.a*s.t;push(L,s.t,s.x);
+    if(s.v>6)emit(L,'sl',s.v*1.1,h,()=>speedLine(L,s.x,-r,-r,r));
+    emit(L,'du',4+s.v*.5,h,()=>dust(L,s.x,-r*1.7,-2,1,{a0:-Math.PI*.95,spread:Math.PI*.4,sp:40,size:3.5,life:.5}));
+    if(s.t>p.open[1]+2.5){s.res='late';const xc=s.vb*p.open[1]+.5*s.a*p.open[1]**2;finish(L,false,`Op t = ${fmt(p.open[1])} s gingen de deuren dicht. Toen was je pas op x = ${fmt(xc,0)} m van de ${p.dx} m. Je ging <b>veel te langzaam</b>.`);popText(L,s.x,-r*5,'Te langzaam…',C.soft,26);}
+  },
+  scene(ctx,W,H,L){const p=L.p,s=L.sim,tt=s?s.t+s.after:0,sc=SC(W,H),r=19*sc;L.r=r;
+    paperBg(ctx,W,H);
+    const pl=40*sc,pr=205*sc,ppm=(W-pl-pr)/p.dx,S=m=>pl+m*ppm,gy=Math.round(H*.76);L.map={S,gy,ppm,sc};
+    scenery(ctx,W,gy,3,sc);ground(ctx,W,gy);
+    ctx.fillStyle=A(C.ink,.14);ctx.fillRect(S(p.dx)-20*sc,gy,W,7*sc);
+    ruler(ctx,S,0,p.dx,gy,W,{step:p.dx>=150?50:20});
+    startLine(ctx,S(0),gy,sc);
+    let op=0;if(tt>=p.open[0]&&tt<=p.open[1])op=clamp(Math.min((tt-p.open[0])/.3,(p.open[1]-tt)/.25+.15),0,1);
+    const off=tt>p.open[1]?.5*120*(tt-p.open[1])**2*sc:0;
+    const inside=s&&s.res==='ok'&&s.after>.32;
+    drawTrain(ctx,S(p.dx),gy,op,off,sc,inside);
+    const bx=S(p.dx)+30*sc,by=gy-140*sc,bw=150*sc,bh=40*sc;
+    if(bx+bw<W+2&&by>4){ctx.save();ctx.fillStyle=C.paper;ctx.strokeStyle=C.ink;ctx.lineWidth=2;rrect(ctx,bx,by,bw,bh,6);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(bx+bw/2,by+bh);ctx.lineTo(bx+bw/2,by+bh+10*sc);ctx.stroke();
+      ctx.fillStyle=op>.5?C.green:C.red;ctx.beginPath();ctx.arc(bx+14*sc,by+bh/2,6*sc,0,7);ctx.fill();if(op>.5){ctx.fillStyle=A(C.green,.3);ctx.beginPath();ctx.arc(bx+14*sc,by+bh/2,10*sc+Math.sin(L.anim*10)*2,0,7);ctx.fill();}ctx.restore();
+      label(ctx,'deuren open',bx+26*sc,by+bh*.32,C.soft,{font:`${Math.round(12*sc+1)}px ${FONT}`,hw:0});
+      label(ctx,`${fmt(p.open[0])} – ${fmt(p.open[1])} s`,bx+26*sc,by+bh*.7,C.ink,{font:`700 ${Math.round(14*sc+1)}px ${FONT}`,hw:0});}
+    drawDim(ctx,S(0),S(p.dx),gy-108*sc,`Δx = ${p.dx} m`,C.red);
+    let x,y=gy-r,mood,sp=0;
+    if(!s){x=S(0)-r;mood=L.state==='count'?'determined':'happy';}
+    else if(s.res==='ok'){const k=clamp(s.after/.32,0,1);x=S(p.dx)-r+k*(r+4*sc);y=gy-r-Math.sin(k*Math.PI)*30*sc;mood='excited';}
+    else if(s.res==='early'){x=S(p.dx)-r-80*sc*(1-Math.exp(-3*s.after));y=gy-r-Math.abs(Math.sin(s.after*7))*14*sc*Math.exp(-2*s.after);mood='dizzy';}
+    else{x=S(s.x)-r;mood=s.res==='late'?'sad':moodRun(L,s.v);sp=L.done?0:s.v;}
+    fxDraw(ctx,L,S,gy,'back');
+    if(!inside)drawBall(ctx,x,y,r,(x-S(0))/r,mood,{t:L.anim,speed:sp,sq:sqv(L),gy});
+    fxDraw(ctx,L,S,gy,'front');
+  },
+  graph(ctx,W,H,L){const p=L.p,tMax=Math.ceil(p.open[1]+3),yMax=Math.ceil(p.dx*1.25/10)*10;
+    const g=graph(ctx,W,H,{tMax,yMax,yl:'x (m)'});
+    gLine(g,[[0,p.dx],[tMax,p.dx]],C.soft,1.5,[6,5]);
+    label(ctx,`perron (${p.dx} m)`,g.X(0)+8,g.Y(p.dx)-12,C.soft,{font:`700 15px ${HAND}`});
+    gBand(g,p.open[0],p.open[1],p.dx-yMax*.03,p.dx+yMax*.03,A(C.yellow,.9));
+    label(ctx,'deuren open',g.X((p.open[0]+p.open[1])/2),g.Y(p.dx)+.03*g.ph+14,C.ink,{align:'center',font:`700 15px ${HAND}`});
+    for(const h of L.hist)gLine(g,h,A(C.blue,.25),2);
+    gLine(g,L.tr,C.blue,3);
+    if(L.sim)gDot(g,L.sim.t,L.sim.x,C.blue);
+    if(!L.sim&&!L.hist.length)gHint(g,'Je lijn verschijnt als je start');
+    return g;},
+  hud(L){const s=L.sim;if(!s)return [['t = 0,0 s'],['x = 0 m']];return [[`t = ${fmt(s.t,1)} s`],[`x = ${fmt(s.x,0)} m`],[`v = ${fmt(s.v,1)} m/s`]];},
+  read(L){return L.hist.length||L.sim?'helling van de lijn = snelheid':'';}
+},
+
+/* ---------- §2 De Lanceerbaan ---------- */
+launch:{
+  gtitle:()=>'(v,t)-diagram',
+  init(L){const p=L.p,aC=p.fix==='dt'?(p.vT-p.vb)/p.dt:p.a,dtC=p.fix==='dt'?p.dt:(p.vT-p.vb)/p.a;
+    L.R=Math.round(p.vb*dtC+.5*aC*dtC*dtC+15);L.tRC=dtC+15/p.vT;const th=30*Math.PI/180;L.th=th;L.k=Math.sin(2*th)/9.81;L.P0=L.k*(p.vT-p.tol)**2;L.P1=L.k*(p.vT+p.tol)**2;
+    L.Rr=10;L.rl=L.Rr*Math.sin(th);L.hl=L.Rr*(1-Math.cos(th));L.WG=1.6;L.cam=null;},
+  rampH(L,x){const u=x-(L.R-L.rl);if(u<=0)return 0;if(u>=L.rl)return L.hl;return L.Rr-Math.sqrt(L.Rr*L.Rr-u*u);},
+  rampA(L,x){const u=clamp(x-(L.R-L.rl),0,L.rl);return Math.asin(u/L.Rr);},
+  controls(L){const p=L.p;
+    const f=p.fix==='dt'?field('a',`Versnelling ${V('a')}`,'m/s²',0,12,.1,L.inp.a??1):field('dt',`${p.a<0?'Remduur':'Boostduur'} Δ${V('t')}`,'s',0,7,.1,L.inp.dt??1);
+    return `<h3>Stel je ${p.a<0&&p.fix!=='dt'?'remraket':'booster'} in</h3>${f}<p class="note">${p.fix==='dt'?`De booster brandt precies ${fmt(p.dt)} s. Daarna rol je met constante snelheid naar de schans.`:`De remraket vertraagt met ${fmt(-p.a)} m/s². Jij kiest hoe lang hij brandt.`}</p>`;},
+  bind(L){bindField(L.p.fix==='dt'?'a':'dt');},
+  start(L){const p=L.p,a=p.fix==='dt'?L.inp.a:p.a,dt=p.fix==='dt'?p.dt:L.inp.dt;
+    if(p.vb===0&&(a<=0||dt<=0)){toast('Zonder versnelling kom je niet vooruit');return false;}
+    L.sim={t:0,x:0,v:p.vb,a,dt,ph:'road',ft:0,fx:0,fy:0,vl:null,vdt:null,after:0,rot:0,strobe:[],sT:0,phT:0};},
+  onGo(L){if(L.sim.a!==0&&L.sim.dt>0)sfx.boost();},
+  reset(L){L.sim=null;},
+  step(L,h){const p=L.p,s=L.sim;if(!s)return;const r=L.r||15,ppm=L.map?L.map.ppm:10,brk=s.a<0;
+    s.phT+=h;
+    const adv=(d,acc)=>{const v0=s.v;let v1=v0+acc*d;if(v1<0){s.x+=v0*v0/(-2*acc);s.v=0;}else{s.x+=(v0+v1)/2*d;s.v=v1;}s.t+=d;};
+    if(s.ph==='road'){
+      if(s.t<s.dt&&s.t+h>s.dt){const h1=s.dt-s.t;adv(h1,s.a);s.vdt=s.v;adv(h-h1,0);}else adv(h,s.t<s.dt?s.a:0);
+      if(s.vdt==null&&s.t>=s.dt)s.vdt=s.v;
+      s.rot+=s.v*h/.75;
+      const oy=-r-this.rampH(L,s.x)*ppm;
+      if(s.t<s.dt&&s.a!==0)emit(L,'fl',110,h,()=>flame(L,s.x,brk?r*1.55:-r*1.55,oy+r*.15,brk?1:-1,brk));
+      if(s.v>8)emit(L,'sl',s.v*1.2,h,()=>speedLine(L,s.x,0,oy,r));
+      if(s.x>=L.R){if(s.vdt==null){s.vdt=s.v;s.tEnd=s.t;}s.x=L.R;s.ph='fly';s.phT=0;s.vl=s.v;s.tl=s.t;s.vx=s.v*Math.cos(L.th);s.vy=s.v*Math.sin(L.th);
+        const d=L.k*s.v*s.v;s.willFail=d<L.P0||d>L.P1;push(L,s.t,s.v);L.tr.push([s.t,s.v]);sfx.whoosh();popText(L,L.R,-r*3-L.hl*ppm,'Hup!',C.blue,26);return;}
+      push(L,s.t,s.v);
+      if(s.v<=1e-6&&s.t>Math.max(s.dt,.2)&&!L.done){s.ph='stuck';finish(L,false,`Je stond stil op x = ${fmt(s.x,0)} m, nog ${fmt(L.R-s.x,0)} m voor de schans. ${p.a<0?'Je remde veel te lang.':'Zonder versnelling kom je niet in beweging.'}`);popText(L,s.x,-r*3,'Pfff…',C.soft);}
+      return;}
+    if(s.ph==='fly'||s.ph==='fall'){
+      if(s.ph==='fall'&&s.floor){s.phT+=0;return;}
+      s.ft+=h;s.t+=h;s.fx=s.vx*s.ft;s.fy=s.vy*s.ft-4.905*s.ft*s.ft;s.rot+=h*(s.ph==='fall'?9:5);
+      s.sT+=h;if(s.sT>=.075){s.sT=0;s.strobe.push([L.R+s.fx,L.hl+s.fy]);}
+      emit(L,'sl',14,h,()=>speedLine(L,L.R+s.fx,0,-r-(L.hl+s.fy)*ppm,r));
+      if(s.ph==='fall'){if(s.fy<-6){s.fy=-6;s.floor=true;stars(L,L.R+s.fx,0,6*ppm-r,8);popText(L,L.R+s.fx,6*ppm-r*4,'AU!',C.red,32);shake(L,7);squash(L,.5);sfx.bonk();}return;}
+      if(s.fy>0&&s.fx>=L.P1+L.WG){s.ph='wall';s.phT=0;s.wy=s.fy;s.wfx=s.fx;s.ft=0;sfx.bonk();this.verdict(L,'fast');stars(L,L.R+s.fx,0,-(L.hl+s.fy)*ppm-r,10);popText(L,L.R+s.fx,-(L.hl+s.fy)*ppm-r*4,'BOINK!',C.red,34);shake(L,11);squash(L,-.5);return;}
+      if(s.fy<=0&&s.ft>.05){if(s.fx>=L.P0&&s.fx<=L.P1){s.ph='land';s.phT=0;s.fy=0;s.rv=s.vx*.12;this.verdict(L,'ok');const oy=-L.hl*ppm;
+          dust(L,L.R+s.fx,0,oy,14,{a0:-Math.PI,spread:Math.PI,sp:150,size:6});confetti(L,L.R+s.fx,oy-30);popText(L,L.R+s.fx,oy-r*5,'Perfecte landing!',C.green,30);shake(L,6);squash(L,.5);sfx.land();setTimeout(()=>sfx.cheer(),200);}
+        else{s.ph='fall';s.phT=0;this.verdict(L,s.fx<L.P0?'slow':'over');}}
+      return;}
+    if(s.ph==='wall'){s.ft+=h;s.fx=s.wfx-.4*Math.min(1,s.ft*4);s.fy=Math.max(-6,s.wy-4.905*s.ft*s.ft);if(s.fy<=-6&&!s.floor){s.floor=true;dust(L,L.R+s.fx,0,6*ppm,8);}return;}
+    if(s.ph==='land'){s.rv*=Math.exp(-4*h);s.fx=Math.min(L.P1,s.fx+s.rv*h);s.rot+=s.rv*h/.75;}
+  },
+  verdict(L,res){const p=L.p,s=L.sim,brk=p.a<0&&p.fix!=='dt';
+    const need=p.kmh?`${fmt(p.vT*3.6,0)} km/h (= ${fmt(p.vT,1)} m/s)`:`${fmt(p.vT,1)} m/s`;
+    const had=`<b>${fmt(s.vl,1)} m/s</b>${p.kmh?` (${fmt(s.vl*3.6,0)} km/h)`:''}`;
+    if(res==='ok')finish(L,true,`Je had ${had} bij de schans en landde netjes op het platform.`);
+    else if(res==='slow')finish(L,false,`Je had maar ${had} bij de schans en viel in het ravijn. Nodig: ${need}. ${brk?'Je remde te lang.':'Je versnelling was te klein.'}`);
+    else finish(L,false,`Je had ${had} bij de schans: te snel! ${res==='over'?'Je vloog over het platform heen.':'Je knalde tegen de muur.'} Nodig: ${need}. ${brk?'Je remde te kort.':'Je versnelling was te groot.'}`);},
+  scene(ctx,W,H,L){const p=L.p,s=L.sim,sc=SC(W,H),r=19*sc;L.r=r;
+    paperBg(ctx,W,H);
+    const gy=Math.round(H*.62),hl=L.hl,brk=p.a<0&&p.fix!=='dt';
+    let bxm=0,bym=0;const air=s&&s.ph!=='road'&&s.ph!=='stuck';
+    if(s){if(!air){bxm=s.x;bym=this.rampH(L,s.x);}else{bxm=L.R+s.fx;bym=hl+s.fy;}}
+    const ppmF=clamp(W/40,8,18),ppmA=(W-50)/(L.R+L.P1+L.WG+14),z0=s?clamp(L.clock/.9,0,1):0,z=ease(z0),ppmT=ppmA+((s&&s.ph==='fly'?ppmF*.85:ppmF)-ppmA)*z;
+    const viewT=W/ppmT,xfT=clamp(bxm-viewT*.36,-4,Math.max(-4,L.R+L.P1+L.WG+8-viewT)),x0T=-3+(xfT+3)*z;
+    if(!L.cam||!s)L.cam={x0:x0T,ppm:ppmT};else{const k=1-Math.exp(-(L.fdt||.016)*6);L.cam.x0+=(x0T-L.cam.x0)*k;L.cam.ppm+=(ppmT-L.cam.ppm)*k;}
+    const ppm=L.cam.ppm,x0=L.cam.x0,S=m=>(m-x0)*ppm,SY=hm=>gy-hm*ppm,pitY=SY(-6);L.map={S,gy,ppm,sc};
+    scenery(ctx,W,gy,7,sc,x0*ppm*.35);
+    // baan met gebogen schans
+    ctx.save();ctx.fillStyle=C.dark?'#13305a':'#e9eef7';ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;
+    const tp=new Path2D();tp.moveTo(-10,gy);tp.lineTo(S(L.R-L.rl),gy);for(let i=1;i<=16;i++){const u=L.rl*i/16;tp.lineTo(S(L.R-L.rl+u),SY(this.rampH(L,L.R-L.rl+u)));}
+    const fillP=new Path2D(tp);fillP.lineTo(S(L.R),H+10);fillP.lineTo(-10,H+10);fillP.closePath();ctx.fill(fillP);
+    tp.lineTo(S(L.R),pitY);tp.lineTo(S(L.R+L.P0),pitY);ctx.stroke(tp);
+    ctx.strokeStyle=A(C.ink,.25);ctx.lineWidth=1;for(let m=Math.ceil(x0/2)*2;m<L.R;m+=2){const px=S(m);if(px<-5||px>W+5)continue;ctx.beginPath();ctx.moveTo(px,SY(this.rampH(L,m))+4);ctx.lineTo(px-8,SY(this.rampH(L,m))+14);ctx.stroke();}
+    const px0=S(L.R+L.P0),px1=S(L.R+L.P1),wx=S(L.R+L.P1+L.WG);
+    ctx.fillStyle=C.dark?'#13305a':'#e9eef7';ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;ctx.fillRect(px0,SY(hl),px1-px0,pitY-SY(hl));ctx.strokeRect(px0,SY(hl),px1-px0,pitY-SY(hl));
+    const pulse=.75+.25*Math.sin(L.anim*5);ctx.fillStyle=A(C.yellow,pulse);ctx.fillRect(px0,SY(hl)-4,px1-px0,6);
+    ctx.fillStyle=C.dark?'#1b3a6a':'#d3dcec';ctx.fillRect(wx,0,14*sc,pitY);ctx.strokeRect(wx,-2,14*sc,pitY+2);
+    ctx.beginPath();ctx.moveTo(px1,pitY);ctx.lineTo(wx+80,pitY);ctx.stroke();ctx.restore();
+    drawSpikes(ctx,S(L.R)+2,px0-2,pitY,10*sc);drawSpikes(ctx,px1+2,wx-2,pitY,10*sc);drawSpikes(ctx,wx+14*sc,wx+60*sc,pitY,10*sc);
+    ctx.save();ctx.fillStyle=A(C.red,.85);for(let y=pitY-14*sc;y>10;y-=16*sc){ctx.beginPath();ctx.moveTo(wx,y);ctx.lineTo(wx-10*sc,y+6*sc);ctx.lineTo(wx,y+12*sc);ctx.fill();}ctx.restore();
+    const zoomed=ppm>=9;
+    if(zoomed){label(ctx,'doel',(px0+px1)/2,SY(hl)-46*sc,C.ink,{align:'center',font:`700 ${Math.round(16*sc)}px ${HAND}`});drawDim(ctx,S(L.R),px0,SY(hl)+22*sc,'ravijn',C.red,true);
+      ctx.save();ctx.strokeStyle=C.soft;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(S(L.R),SY(hl));ctx.lineTo(S(L.R)+34*sc,SY(hl));ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(S(L.R),SY(hl),26*sc,-L.th,0);ctx.stroke();ctx.restore();
+      label(ctx,'30°',S(L.R)+30*sc,SY(hl)-10*sc,C.soft,{font:`700 ${Math.round(14*sc)}px ${HAND}`});}
+    if(!brk){ctx.save();ctx.fillStyle=A(C.yellow,.75);for(let i=0;i<6;i++){ctx.fillRect(S(i*.8),gy+1,.4*ppm,6);}ctx.restore();}
+    label(ctx,brk?'remraket':'booster',S(0),gy-62*sc,C.ink,{font:`700 ${Math.round(15*sc)}px ${HAND}`});
+    ruler(ctx,S,Math.max(0,x0),Math.min(L.R,x0+W/ppm),gy,W,{step:10});
+    label(ctx,zoomed?`schans op ${L.R} m`:`schans (${L.R} m), ravijn en doel`,zoomed?S(L.R-2):Math.min(S(L.R),W-8),zoomed?gy+46*sc:SY(hl)-58*sc,C.soft,{align:zoomed?'center':'right',font:`700 ${Math.round(15*sc)}px ${HAND}`});
+    // stroboscoop-sporen van de vlucht
+    if(s&&s.strobe.length){ctx.save();s.strobe.forEach(([m,hm],i)=>{ctx.globalAlpha=.12+.25*i/s.strobe.length;ctx.strokeStyle='#3a5cf0';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(S(m),SY(hm)-r,r*.85,0,7);ctx.stroke();});ctx.restore();}
+    // bal + raket
+    let cx,cy,shadowY;
+    if(!air){const a=this.rampA(L,bxm);cx=S(bxm)-r*Math.sin(a);cy=SY(bym)-r*Math.cos(a);shadowY=SY(bym);}
+    else{const k=s.ph==='fly'?clamp(s.ft/.15,0,1):1;cx=S(bxm)-r*Math.sin(L.th)*(1-k);cy=SY(bym)-r*(Math.cos(L.th)*(1-k)+k);
+      if(s.ph==='land')cx=Math.min(cx,px1-r*.6);
+      const gm=bxm<L.R?this.rampH(L,bxm):bxm>=L.R+L.P0&&bxm<=L.R+L.P1?hl:-6;shadowY=SY(gm);}
+    let mood='happy';
+    if(!s)mood=L.state==='count'?'determined':'happy';
+    else if(s.ph==='road')mood=s.t<s.dt&&s.a!==0?'determined':s.v>10?'excited':'happy';
+    else if(s.ph==='stuck')mood='sad';
+    else if(s.ph==='fly')mood=s.willFail&&s.vy-9.81*s.ft<0?'scared':'excited';
+    else if(s.ph==='land')mood=s.phT>.9?'cool':'excited';
+    else if(s.ph==='fall')mood=s.floor?'dizzy':'scared';
+    else if(s.ph==='wall')mood='dizzy';
+    fxDraw(ctx,L,S,gy,'back');
+    const dir=1,pk=brk?1:-1;
+    if(!s||s.ph==='road'||s.ph==='stuck'||s.ph==='fly'){ctx.save();ctx.translate(cx+pk*r*1.12,cy+r*.05);ctx.lineWidth=1.8;ctx.strokeStyle='#0d1a52';
+      const g=ctx.createLinearGradient(-r*.3,0,r*.3,0);g.addColorStop(0,'#9aa6c4');g.addColorStop(.5,'#e8edf8');g.addColorStop(1,'#8090b0');ctx.fillStyle=g;rrect(ctx,-r*.3,-r*.55,r*.6,r*1.05,r*.2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#e8392f';rrect(ctx,-r*.3,-r*.55,r*.6,r*.28,[r*.2,r*.2,0,0]);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#5a6580';ctx.beginPath();ctx.rect(pk>0?r*.28:-r*.48,-r*.2,r*.2,r*.4);ctx.fill();ctx.stroke();ctx.restore();}
+    drawBall(ctx,cx,cy,r,s?s.rot:0,mood,{t:L.anim,speed:s&&!L.done?(air?s.vl||0:s.v):0,sq:sqv(L),gy:shadowY,dir});
+    fxDraw(ctx,L,S,gy,'front');
+    // overzicht
+    const ow=Math.min(220,W*.42),ox=W-ow-12,oy=H-12,end=L.R+L.P1+L.WG+4,OX=m=>ox+clamp(m/end,0,1)*ow;
+    ctx.save();ctx.strokeStyle=C.soft;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+ow,oy);ctx.stroke();ctx.fillStyle=C.yellow;ctx.fillRect(OX(L.R+L.P0),oy-3,Math.max(3,OX(L.R+L.P1)-OX(L.R+L.P0)),6);ctx.fillStyle=C.ink;ctx.beginPath();ctx.moveTo(OX(L.R),oy-7);ctx.lineTo(OX(L.R)+5,oy);ctx.lineTo(OX(L.R)-5,oy);ctx.fill();ctx.fillStyle='#3a5cf0';ctx.beginPath();ctx.arc(OX(bxm),oy,4.5,0,7);ctx.fill();ctx.restore();
+  },
+  graph(ctx,W,H,L){const p=L.p,s=L.sim,tMax=Math.max(5,Math.ceil(L.tRC*1.45)),yMax=Math.ceil(Math.max(p.vb,p.vT)*1.45/5)*5;
+    const g=graph(ctx,W,H,{tMax,yMax,yl:'v (m/s)'});
+    const dt=s?s.dt:(p.fix==='dt'?p.dt:null);
+    if(dt){gBand(g,0,Math.min(dt,tMax),0,yMax,A(C.yellow,.18));label(ctx,p.a<0&&p.fix!=='dt'?'remraket aan':'booster aan',g.X(Math.min(dt,tMax)/2),g.m.t+12,C.soft,{align:'center',font:`700 15px ${HAND}`});}
+    if(L.attempts>0||L.hint){gBand(g,0,tMax,p.vT-p.tol,p.vT+p.tol,A(C.yellow,.85));label(ctx,`nodig bij de schans: ${fmt(p.vT,0)} m/s`,g.X(tMax)-6,g.Y(p.vT+p.tol)-12,C.ink,{align:'right',font:`700 15px ${HAND}`});}
+    for(const h of L.hist)gLine(g,h,A(C.blue,.25),2);
+    gLine(g,L.tr,C.blue,3);
+    if(s&&s.vdt!=null&&L.done){const te=s.tEnd??Math.min(s.dt,s.tl??s.dt);gTri(g,0,p.vb,te,s.vdt,C.red,`Δt = ${fmt(te,1)} s`,`Δv = ${fmt(s.vdt-p.vb,1)} m/s`);}
+    if(s&&(s.ph==='road'||s.ph==='stuck'))gDot(g,s.t,s.v,C.blue);
+    if(!s&&!L.hist.length)gHint(g,'Hier zie je je snelheid tijdens de run');
+    return g;},
+  hud(L){const s=L.sim,p=L.p;if(!s)return [[`v = ${fmt(p.vb,1)} m/s`]];const v=s.ph==='road'||s.ph==='stuck'?s.v:s.vl;return [[`t = ${fmt(s.t,1)} s`],[`v = ${fmt(v,1)} m/s`+(p.kmh?` = ${fmt(v*3.6,0)} km/h`:'')],[s.ph==='road'||s.ph==='stuck'?`x = ${fmt(s.x,0)} m`:s.ph==='fly'?'in de lucht!':s.ph==='land'?'geland!':'au!',s.ph==='land'?'good':s.ph==='fall'||s.ph==='wall'?'bad':'']];},
+  read(L){const s=L.sim;return s&&s.vl!=null?`v bij de schans: ${fmt(s.vl,2)} m/s`:'';}
+},
+
+/* ---------- §3 De Schaduw ---------- */
+shadow:{touch:true,noTempo:true,cdTick:.8,
+  gtitle:()=>'(x,t)-diagram van het spook',
+  init(L){L.G=track(L.p.keys);L.quiz={done:false,picked:[],msg:''};},
+  controls(L){const q=L.p.quiz,Q=L.quiz;
+    return `<h3>${Q.done?'Volg het spook':'Eerst: lees de grafiek'}</h3><div class="q"><p>${q.q}</p><div class="opts">${q.opts.map((o,i)=>`<button class="opt${Q.picked.includes(i)?(i===q.ans?' ok':' no'):''}" data-i="${i}"${Q.done?' disabled':''}>${o}</button>`).join('')}</div>${Q.msg?`<p class="why${Q.done?' ok':''}">${Q.msg}</p>`:''}</div>`+
+      (Q.done?`<p class="note">Het spook wordt onzichtbaar. Houd <b>→</b> of <b>Gas</b> ingedrukt om te versnellen, <b>←</b> of <b>Rem</b> om te remmen. Loslaten = je snelheid blijft gelijk.</p>`:`<p class="note">Beantwoord de vraag om te kunnen starten.</p>`);},
+  goLabel:L=>L.quiz.done?'Start ▶':'Eerst de vraag',
+  bind(L){const q=L.p.quiz,Q=L.quiz;
+    for(const b of $('#ctrl').querySelectorAll('.opt'))b.addEventListener('click',()=>{const i=+b.dataset.i;if(Q.done||Q.picked.includes(i))return;Q.picked.push(i);
+      if(i===q.ans){Q.done=true;Q.msg=q.why;sfx.pass();}else{Q.msg=`Nee. ${q.hint}`;sfx.fail();}renderCtrl();if(Q.done)$('#go').focus();});
+    if(!Q.done)$('#go').disabled=true;},
+  start(L){if(!L.quiz.done){toast('Beantwoord eerst de vraag');return false;}L.sim={t:0,x:0,v:0,err:0,dev:0,after:0,rot:0};keys.gas=keys.brake=false;},
+  onGo(L){const gr=L.gr||18;burst(L,0,0,-gr*1.3,18,{sp:110,drag:2,life:.9,size:7,type:'puff',col:A(C.red,.35)});popText(L,0,-gr*4,'Waar is hij?',C.red,24);sfx.poof();},
+  reset(L){L.sim=null;},
+  step(L,h){const s=L.sim;if(!s)return;if(L.done){s.after+=h;return;}
+    if(L.state!=='run')return;const r=L.r||15;
+    s.t+=h;const acc=keys.gas?4.5:keys.brake?-7:0;s.v=clamp(s.v+acc*h,0,12);s.x+=s.v*h;s.rot+=s.v*h/.6;s.dev=s.x-L.G.x(s.t);s.err+=Math.abs(s.dev)*h;push(L,s.t,s.x);
+    if(keys.gas&&s.v<11.5)emit(L,'du',14,h,()=>dust(L,s.x,-r*1.7,-2,1,{a0:-Math.PI*.95,spread:Math.PI*.4,sp:60,size:4,life:.5}));
+    if(keys.brake&&s.v>.5)emit(L,'br',20,h,()=>dust(L,s.x,-r,-1,1,{a0:-Math.PI*.6,spread:Math.PI*.3,sp:90,size:3.5,life:.4}));
+    if(s.v>5)emit(L,'sl',s.v,h,()=>speedLine(L,s.x,-r,-r,r));
+    if(s.t>=L.G.end){const avg=s.err/L.G.end,st=avg<=1.2?3:avg<=2.5?2:avg<=4?1:0;s.avg=avg;const gx=L.G.x(L.G.end),gr=L.gr||18;
+      burst(L,gx,0,-gr*1.3,18,{sp:110,drag:2,life:.9,size:7,type:'puff',col:A(C.red,.35)});sfx.poof();
+      if(st){finish(L,true,`Gemiddelde afwijking: <b>${fmt(avg,2)} m</b>. ${st===3?'Je was echt zijn schaduw!':st===2?'Goed gevolgd, maar het kan nog strakker.':'Je bleef in de buurt. Let nog beter op de helling.'}`,st);popText(L,s.x,-r*5,st===3?'PERFECT!':st===2?'Goed zo!':'Net aan!',st===3?C.green:C.blue,32);if(st>=2)confetti(L,s.x,-r*2);}
+      else{finish(L,false,`Gemiddelde afwijking: <b>${fmt(avg,2)} m</b>. Je moet gemiddeld binnen 4 m van het spook blijven. Kijk naar de helling: hoe steiler de lijn, hoe harder je moet gaan.`);popText(L,gx,-gr*4,'Hihi, kwijt!',C.red,28);}}
+  },
+  scene(ctx,W,H,L){const s=L.sim,sc=SC(W,H),span=L.G.total+6,r=18*sc,gr=19*sc;L.r=r;L.gr=gr;
+    paperBg(ctx,W,H);
+    const pl=40*sc,ppm=(W-pl-30*sc)/span,S=m=>pl+m*ppm,gy=Math.round(H*.74);L.map={S,gy,ppm,sc};
+    scenery(ctx,W,gy,11,sc);ground(ctx,W,gy);ruler(ctx,S,0,span,gy,W);startLine(ctx,S(0),gy,sc);
+    const t=s?s.t:0;let ga=1,gx=0;
+    if(L.state==='count')ga=clamp(L.cd/(3*(L.cdTick||.8)),0,1)*.95;
+    else if(s&&!L.done)ga=0;
+    else if(s&&L.done){ga=clamp(s.after*3,0,1);gx=L.G.x(L.G.end);}
+    if(ga>0){emit(L,'wisp',8,L.fdt||0,()=>fxAdd(L,{type:'puff',wx:gx,ox:(Math.random()-.5)*gr,oy:-gr*.2,vy:-28,vx:-10,drag:1,max:.9,size:2.5,col:A(C.red,.22),grow:1.4}));
+      drawGhost(ctx,S(gx),gy-gr*.75-8*sc,gr,L.anim,{alpha:ga,laugh:!!(L.done&&!L.done.ok)});if(!s)label(ctx,'spook',S(gx),gy-gr*2.3-8*sc,C.red,{align:'center',font:`700 ${Math.round(16*sc)}px ${HAND}`});}
+    if(s&&!L.done&&L.state==='run'){label(ctx,'?',S(L.G.x(t))+Math.sin(L.anim*3)*3,gy-48*sc,A(C.red,.3),{align:'center',font:`700 ${Math.round(26*sc)}px ${HAND}`,hw:0});}
+    const x=s?s.x:0,bx=S(x)-(s?r:r*2.4);
+    let mood='happy';if(L.state==='count')mood='determined';else if(s&&!L.done){mood=keys.brake&&s.v>.5?'scared':Math.abs(s.dev)<=1.2?(s.v>6?'excited':'happy'):Math.abs(s.dev)<=3?'determined':'sad';}else if(L.done)mood=L.done.ok?'cool':'sad';
+    fxDraw(ctx,L,S,gy,'back');
+    drawBall(ctx,bx,gy-r,r,s?s.rot:0,mood,{t:L.anim,speed:s&&!L.done?s.v:0,sq:sqv(L),gy,tilt:s&&!L.done?(keys.gas?.12:keys.brake?-.12:0):0});
+    if(s&&L.done)drawDim(ctx,S(s.x),S(gx),gy-92*sc,`${fmt(Math.abs(s.x-gx),1)} m verschil`,C.red);
+    fxDraw(ctx,L,S,gy,'front');
+  },
+  graph(ctx,W,H,L){const s=L.sim,G=L.G,tMax=Math.ceil(G.end),yMax=Math.ceil(G.total*1.15/5)*5;
+    const g=graph(ctx,W,H,{tMax,yMax,yl:'x (m)'});
+    const q=L.p.quiz;if(q.seg&&(!L.quiz.done||!s))gBand(g,q.seg[0],q.seg[1],0,yMax,A(C.yellow,L.quiz.done?.22:.45));
+    gLine(g,sample(G.x,0,G.end,160),C.red,3,[8,6]);label(ctx,'spook',g.X(G.end)-4,g.Y(G.total)-14,C.red,{align:'right',font:`700 16px ${HAND}`});
+    for(const h of L.hist)gLine(g,h,A(C.blue,.25),2);
+    gLine(g,L.tr,C.blue,3.2);
+    if(s){gVert(g,s.t,A(C.ink,.5),null,[3,4]);gDot(g,s.t,G.x(s.t),C.red,5);gDot(g,s.t,s.x,C.blue,6);}
+    return g;},
+  hud(L){const s=L.sim;if(!s)return [['het spook staat naast je']];return [[`t = ${fmt(s.t,1)} s`],[`v = ${fmt(s.v,1)} m/s`],[`afwijking ${sgn(s.dev)} m`,devCls(s.dev)]];},
+  read(L){const s=L.sim;return s?`jij: x = ${fmt(s.x,1)} m · spook: x = ${fmt(L.G.x(s.t),1)} m`:'blauwe lijn = jij, rode stippellijn = spook';}
+},
+
+/* ---------- §4 De Tekentafel ---------- */
+draw:{drag:true,
+  gtitle:()=>'(v,t)-diagram: teken je rit',
+  init(L){const p=L.p;L.nodes=new Array(p.T+1).fill(0);L.sel=0;L.undo=[];L.gatesAll=[...p.gates,{...p.fin,name:'finish',fin:true}];},
+  plan(L){return track(L.nodes.map((v,i)=>[i,v]));},
+  controls(L){const p=L.p,G=this.plan(L);
+    return `<h3>Teken je (v,t)-diagram</h3><p class="note" style="margin:0 0 10px">Sleep in de grafiek de punten omhoog of omlaag (je mag ook over meerdere punten vegen). Toetsenbord: klik op de grafiek, kies een punt met ← →, verander ${V('v')} met ↑ ↓.</p>
+      <ul class="gates">${L.gatesAll.map(g=>`<li><b>${g.fin?'Finish':'Slagboom '+g.name}</b><span>x = ${fmtA(g.x)} m, open ${fmt(g.o[0])}–${fmt(g.o[1])} s</span></li>`).join('')}</ul>
+      <p class="note" id="areaNote">${this.areaTxt(L,G)}</p>
+      <div class="row"><button class="btn" id="undoBtn" data-lock>Ongedaan maken</button><button class="btn" id="clrBtn" data-lock>Alles op 0</button></div>`;},
+  areaTxt(L,G){return `Oppervlakte onder je lijn, 0 tot ${L.p.T} s: <b>${fmt(G.total,1)} m</b>`;},
+  bind(L){$('#undoBtn').addEventListener('click',()=>{const u=L.undo.pop();if(u){L.nodes=u;this.upd(L);sfx.click();}else toast('Niets om ongedaan te maken');});
+    $('#clrBtn').addEventListener('click',()=>{L.undo.push([...L.nodes]);L.nodes.fill(0);this.upd(L);sfx.click();});},
+  upd(L){const n=$('#areaNote');if(n)n.innerHTML=this.areaTxt(L,this.plan(L));},
+  setV(L,i,v){const nv=clamp(Math.round(v*2)/2,0,L.p.vmax);if(L.nodes[i]!==nv){L.nodes[i]=nv;this.upd(L);tone(300+nv*60,.04,'triangle',.025);}},
+  pos(e,cv){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];},
+  gdown(L,e,cv){if(L.state!=='edit'||!L.g)return;const [x,y]=this.pos(e,cv),g=L.g;if(x<g.m.l-24)return;e.preventDefault();
+    L.undo.push([...L.nodes]);if(L.undo.length>60)L.undo.shift();L.drag=true;const i=clamp(Math.round(g.T(x)),0,L.p.T);L.sel=i;this.setV(L,i,g.Vy(y));try{cv.setPointerCapture(e.pointerId);}catch(x){}},
+  gmove(L,e,cv){if(!L.drag||!L.g)return;const [x,y]=this.pos(e,cv),g=L.g,i=clamp(Math.round(g.T(x)),0,L.p.T);L.sel=i;this.setV(L,i,g.Vy(y));},
+  gup(L){L.drag=false;},
+  key(L,e){if(document.activeElement!==gcv||L.state!=='edit')return false;const k=e.key;
+    if(k==='ArrowLeft'||k==='ArrowRight'){L.sel=clamp(L.sel+(k==='ArrowLeft'?-1:1),0,L.p.T);e.preventDefault();return true;}
+    if(k==='ArrowUp'||k==='ArrowDown'){L.undo.push([...L.nodes]);this.setV(L,L.sel,L.nodes[L.sel]+(k==='ArrowUp'?.5:-.5));e.preventDefault();return true;}
+    if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){const u=L.undo.pop();if(u){L.nodes=u;this.upd(L);}e.preventDefault();return true;}
+    return false;},
+  start(L){if(L.nodes.every(v=>v===0)){toast('Teken eerst een lijn: sleep de punten omhoog');return false;}
+    L.G=this.plan(L);L.sim={t:0,x:0,v:L.nodes[0],gi:0,crash:null,passed:[],after:0,rot:0};},
+  reset(L){L.sim=null;},
+  lastPt(L){const s=L.sim;return [s.t,s.v,s.x];},
+  step(L,h){const s=L.sim,p=L.p;if(!s)return;if(L.done){s.after+=h;return;}const r=L.r||15;
+    s.t+=h;const nx=L.G.x(s.t);s.v=L.G.v(s.t);s.rot+=(nx-s.x)/.6;const g=L.gatesAll[s.gi];
+    if(s.v>5)emit(L,'sl',s.v,h,()=>speedLine(L,s.x,-r,-r,r));
+    if(g&&nx>=g.x){const tc=s.t-h*(nx-g.x)/Math.max(1e-9,nx-s.x);const open=tc>=g.o[0]-1e-6&&tc<=g.o[1]+1e-6;
+      if(open){s.passed.push({name:g.name,t:tc,fin:g.fin});s.gi++;s.x=nx;push(L,s.t,s.v,s.x);burst(L,g.x,0,-60,12,{sp:170,g:200,life:.8,size:6,type:'star',col:'#ffd23f'});
+        if(g.fin){const pas=s.passed.filter(q=>!q.fin).map(q=>`slagboom ${q.name} op t = ${fmt(q.t,2)} s`).join(', ');finish(L,true,`Je kwam door de finish op <b>t = ${fmt(tc,2)} s</b>${pas?` (en door ${pas})`:''}.`);confetti(L,g.x,-50);popText(L,g.x,-r*7,'Finish!',C.green,32);}
+        else{sfx.gate();popText(L,g.x,-r*6,`✓ ${g.name}`,C.green,26);}return;}
+      s.x=g.x-.4;s.v=0;s.crash={g,t:tc};push(L,s.t,0,s.x);sfx.bonk();stars(L,g.x,-r,-r*1.5,9);popText(L,g.x,-r*6,'BONK!',C.red,34);shake(L,9);squash(L,-.45);
+      const early=tc<g.o[0];
+      finish(L,false,`Je botste op ${g.fin?'de finish':'slagboom '+g.name} op <b>t = ${fmt(tc,2)} s</b>: ${early?`te vroeg, hij ging pas open op ${fmt(g.o[0])} s`:`te laat, hij ging al dicht op ${fmt(g.o[1])} s`}. Je moet tot dat moment <b>${early?'minder':'meer'}</b> oppervlakte onder je lijn hebben (${early?'langzamer':'sneller'} rijden).`);return;}
+    s.x=nx;push(L,s.t,s.v,s.x);
+    if(s.t>=p.T){finish(L,false,`Na ${p.T} s was je pas op x = ${fmt(s.x,1)} m. De finish ligt op ${p.fin.x} m. Je hebt meer oppervlakte onder je lijn nodig.`);popText(L,s.x,-r*5,'Te kort…',C.soft,26);}
+  },
+  scene(ctx,W,H,L){const p=L.p,s=L.sim,sc=SC(W,H),span=p.fin.x+8,tt=s?s.t:0,r=18*sc;L.r=r;
+    paperBg(ctx,W,H);
+    const pl=40*sc,ppm=(W-pl-34*sc)/span,S=m=>pl+m*ppm,gy=Math.round(H*.7);L.map={S,gy,ppm,sc};
+    scenery(ctx,W,gy,5,sc);ground(ctx,W,gy);ruler(ctx,S,0,span,gy,W,{step:10});startLine(ctx,S(0),gy,sc);
+    for(const g of L.gatesAll){const op=clamp(Math.min((tt-g.o[0])/.25,(g.o[1]-tt)/.25),0,1);
+      drawGate(ctx,S(g.x),gy,sc,op,g.fin?null:g.name,g.fin);
+      const tw=Math.max(44,72*sc),tx=S(g.x)-tw/2,ty=gy+34*sc+10;
+      if(ty+8<H){ctx.save();ctx.fillStyle=A(C.ink,.12);ctx.fillRect(tx,ty,tw,7);ctx.fillStyle=C.green;ctx.fillRect(tx+g.o[0]/p.T*tw,ty,(g.o[1]-g.o[0])/p.T*tw,7);ctx.strokeStyle=C.ink;ctx.lineWidth=1;ctx.strokeRect(tx+.5,ty+.5,tw-1,6);
+        if(s){ctx.fillStyle=C.red;ctx.fillRect(tx+clamp(tt/p.T,0,1)*tw-1,ty-3,2.5,13);}ctx.restore();}}
+    const x=s?s.x:0;
+    let mood='happy';if(L.state==='count')mood='determined';else if(s){mood=s.crash?'dizzy':L.done&&L.done.ok?'cool':moodRun(L,s.v);}
+    fxDraw(ctx,L,S,gy,'back');
+    drawBall(ctx,S(x)-r,gy-r,r,s?s.rot:0,mood,{t:L.anim,speed:s&&!L.done?s.v:0,sq:sqv(L),gy});
+    fxDraw(ctx,L,S,gy,'front');
+  },
+  graph(ctx,W,H,L){const p=L.p,s=L.sim;
+    const g=graph(ctx,W,H,{tMax:p.T,yMax:p.vmax,yl:'v (m/s)',xlOff:24+9*L.gatesAll.length});
+    L.gatesAll.forEach((q,i)=>{const y=g.Y(0)-7-i*9;ctx.save();ctx.fillStyle=A(C.green,.55);ctx.fillRect(g.X(q.o[0]),y-3,g.X(q.o[1])-g.X(q.o[0]),6);ctx.restore();label(ctx,q.fin?'F':q.name,g.X(q.o[1])+4,y,C.green,{font:`700 12px ${FONT}`});});
+    const pts=L.nodes.map((v,i)=>[i,v]);
+    if(s){gArea(g,L.tr,A(C.blue,.16));gLine(g,pts,A(C.blue,.35),2);gLine(g,L.tr,C.blue,3.2);gDot(g,s.t,s.v,C.blue,6);}
+    else{gArea(g,pts,A(C.blue,.08));gLine(g,pts,C.blue,3);
+      pts.forEach(([t,v],i)=>{const sel=i===L.sel;ctx.fillStyle=sel?C.yellow:C.paper;ctx.strokeStyle=C.blue;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(g.X(t),g.Y(v),sel?8:6,0,7);ctx.fill();ctx.stroke();});}
+    return g;},
+  hud(L){const s=L.sim;if(!s)return [['teken eerst je lijn']];return [[`t = ${fmt(s.t,1)} s`],[`v = ${fmt(s.v,1)} m/s`],[`x = ${fmt(s.x,1)} m`]];},
+  read(L){const s=L.sim;if(s)return `oppervlakte tot nu = x = ${fmt(s.x,1)} m`;const G=this.plan(L),i=L.sel;return `punt t = ${i} s: v = ${fmt(L.nodes[i],1)} m/s, oppervlakte tot hier ${fmt(G.x(i),1)} m`;}
+},
+
+/* ---------- §5 De Spits ---------- */
+rush:{noTempo:true,
+  gtitle:()=>'(v,t)-diagram van je rit',
+  controls(L){const p=L.p;let h='<h3>Rijden</h3>';
+    if(p.mode==='predict')h+=field('s','Jouw voorspelling: stopafstand','m',0,120,1,L.inp.s??30)+`<p class="note">Reken eerst, start dan. De bestuurder reageert na ${fmt(p.tr)} s.</p>`;
+    if(p.mode==='choose')h+=field('v','Jouw snelheid','km/h',20,100,1,L.inp.v??40)+`<p class="note">${save.rt?`Jouw gemeten reactietijd uit 5-1: <b>${fmt(save.rt,2)} s</b>.`:'Speel eerst 5-1 om je reactietijd te meten, of reken met ongeveer 0,5 s.'}</p>`;
+    if(p.mode!=='predict')h+=`<button class="btn stop big" id="brakeBtn" style="width:100%;margin:4px 0 6px" disabled>REM! (spatie)</button><p class="note" style="margin:0 0 12px">Druk pas op <b>REM</b> als het hert verschijnt. Tikken op de baan werkt ook.</p>`;
+    return h;},
+  goLabel:()=>'Rijden ▶',
+  bind(L){const p=L.p;if(p.mode==='predict')bindField('s');if(p.mode==='choose')bindField('v');const b=$('#brakeBtn');if(b)b.addEventListener('pointerdown',e=>{e.preventDefault();KINDS.rush.brakeKey(L);});},
+  running(L,b){const bb=$('#brakeBtn');if(bb)bb.disabled=!b;},
+  start(L){const p=L.p,v0=p.mode==='choose'?L.inp.v/3.6:p.v0;
+    L.sim={t:0,x:0,v:v0,v0,ph:'drive',th:p.mode==='predict'?1.4:1.6+Math.random()*2.2,deerX:null,xh:null,tp:null,xp:null,tstop:null,xs:null,hit:false,after:0,deerT:0};
+    L.tMaxG=Math.ceil(L.sim.th+1.1+v0/p.a+.8);},
+  onGo(L){sfx.boost();},
+  reset(L){L.sim=null;},
+  brakeKey(L){const s=L.sim;if(!s||L.state!=='run'||s.ph!=='drive')return;
+    if(s.deerX==null){L.state='edit';L.attempts--;L.sim=null;L.tr=[];setRunning(false);toast('Te vroeg! Wacht tot het hert er is.',2200);sfx.fail();return;}
+    this.press(L,s.t);},
+  press(L,t){const s=L.sim;s.tp=t;s.xp=s.x;s.ph='brake';sfx.brake();popText(L,s.x,-(L.r||14)*7,`${fmt(t-s.th,2)} s!`,C.blue,28);},
+  sdown(L,e){if(L.state==='run'){e.preventDefault();this.brakeKey(L);}},
+  eval(L){const p=L.p,s=L.sim,tr=s.tp-s.th,rd=s.v0*tr,bd=s.v0*s.v0/(2*p.a),sd=rd+bd;Object.assign(s,{tr,rd,bd,sd});
+    const nums=`Stopafstand = ${fmt(rd,1)} m (reactieafstand) + ${fmt(bd,1)} m (remweg) = <b>${fmt(sd,1)} m</b>`;let ok;
+    if(p.mode==='react'){save.rt=+tr.toFixed(3);persist();ok=sd<p.D;const st=tr<=.4?3:tr<=.6?2:1;
+      finish(L,ok,`Jouw reactietijd: <b>${fmt(tr,2)} s</b>. ${nums}. ${ok?`Dat is minder dan de ${p.D} m tot het hert: veilig!`:`Dat is meer dan de ${p.D} m tot het hert.`}`,st);}
+    else if(p.mode==='predict'){ok=Math.abs(L.inp.s-sd)<=2;finish(L,ok,`Jij voorspelde <b>${fmt(L.inp.s,0)} m</b>. ${nums}. ${ok?'Goed gerekend!':'Dat scheelt meer dan 2 m.'}`);
+      popText(L,s.x,-(L.r||14)*9,ok?'Goed voorspeld!':`Jij: ${fmt(L.inp.s,0)} m`,ok?C.green:C.red,26);if(ok)confetti(L,s.x,-60);return;}
+    else{const kmh=L.inp.v;ok=sd<p.D;const st=kmh>=p.st[2]?3:kmh>=p.st[1]?2:1;
+      finish(L,ok,`Je reed <b>${fmt(kmh,0)} km/h</b> (${fmt(s.v0,1)} m/s) en reageerde in ${fmt(tr,2)} s. ${nums}. ${ok?(st===3?'Veilig én snel: de pizza is nog warm!':st===2?'Veilig, maar het kan iets sneller.':'Veilig, maar de pizza is koud geworden. Durf je sneller?'):`Dat is meer dan de ${p.D} m tot het hert. Te hard gereden!`}`,st);}
+    if(ok){popText(L,s.x,-(L.r||14)*9,'Op tijd gestopt!',C.green,28);confetti(L,s.x,-60);}
+  },
+  bonk(L,msg){const s=L.sim;s.hit=true;s.ph='stop';sfx.bonk();stars(L,s.x,-10,-60,10);popText(L,s.x,-(L.r||14)*9,'BONK!',C.red,36);shake(L,12);if(msg)finish(L,false,msg);},
+  step(L,h){const p=L.p,s=L.sim;if(!s)return;if(L.done){s.after+=h;return;}const sc=L.map?L.map.sc:1;
+    s.t+=h;
+    if(s.ph==='drive'){s.x+=s.v*h;emit(L,'sl',8,h,()=>speedLine(L,s.x,-80*sc,-40*sc,30*sc));
+      if(s.deerX==null&&s.t>=s.th){s.deerX=s.x+p.D;s.xh=s.x;s.deerT=s.t;sfx.boing();}
+      if(p.mode==='predict'&&s.deerX!=null&&s.t>=s.th+p.tr){this.press(L,s.th+p.tr);}
+      else if(s.deerX!=null&&(s.x>=s.deerX||s.t>s.th+3)){s.x=Math.min(s.x,s.deerX);push(L,s.t,s.v);this.bonk(L,'Je drukte niet (op tijd) op REM en botste op het hert.');return;}}
+    else if(s.ph==='brake'){const nv=Math.max(0,s.v-p.a*h);s.x+=(s.v+nv)/2*h;s.v=nv;
+      emit(L,'sm',36,h,()=>{dust(L,s.x,-66*sc,-4,1,{a0:-Math.PI*.9,spread:Math.PI*.5,sp:70,size:6,life:.8});if(Math.random()<.5)dust(L,s.x,-18*sc,-4,1,{a0:-Math.PI*.9,spread:Math.PI*.5,sp:60,size:5,life:.7});});
+      if(s.x>=s.deerX){s.x=s.deerX;s.tstop=s.t;s.xs=s.x;push(L,s.t,s.v);this.bonk(L);this.eval(L);return;}
+      if(s.v<=0){s.ph='stop';s.tstop=s.tp+s.v0/p.a;s.xs=s.x;push(L,s.t,0);this.eval(L);return;}}
+    push(L,s.t,s.v);
+  },
+  scene(ctx,W,H,L){const p=L.p,s=L.sim,sc=SC(W,H);L.r=14*sc;
+    ctx.fillStyle=C.paper;ctx.fillRect(0,0,W,H);
+    const ppm=clamp(W*.6/(p.D+10),3,16),gy=Math.round(H*.7),cx=s?s.x:0,x0=(s&&s.xh!=null?s.xh:cx)-W*.24/ppm,S=m=>(m-x0)*ppm;L.map={S,gy,ppm,sc};
+    scenery(ctx,W,gy-22*sc,13,sc,x0*ppm*.45);
+    const bx0=x0*.7;for(let k=Math.floor(bx0/9)-1;k<Math.ceil((bx0+W/ppm)/9)+1;k++){const wx=k*9+((k*7919)%5);drawTree(ctx,(wx-bx0)*ppm,gy-24*sc,sc*.95,Math.abs(k*31)%7);}
+    ctx.save();ctx.fillStyle=C.dark?'#1a3158':'#e6ebf3';ctx.fillRect(0,gy-22*sc,W,38*sc);ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,gy-22*sc);ctx.lineTo(W,gy-22*sc);ctx.moveTo(0,gy+16*sc);ctx.lineTo(W,gy+16*sc);ctx.stroke();
+    ctx.strokeStyle=C.dark?'#c9d6f5':'#fff';ctx.lineWidth=3;for(let m=Math.floor(x0/6)*6;m<x0+W/ppm+6;m+=6){ctx.beginPath();ctx.moveTo(S(m),gy-3*sc);ctx.lineTo(S(m+3),gy-3*sc);ctx.stroke();}
+    if(s&&s.xp!=null){ctx.strokeStyle=A(C.ink,.55);ctx.lineWidth=4*sc;ctx.lineCap='round';for(const o of [-66,-18]){ctx.beginPath();ctx.moveTo(S(s.xp)+o*sc,gy+1*sc);ctx.lineTo(S(s.x)+o*sc,gy+1*sc);ctx.stroke();}}
+    ctx.restore();
+    ruler(ctx,S,Math.max(0,x0),x0+W/ppm,gy+16*sc,W,{step:10});
+    if(s&&s.deerX!=null){const k=clamp((s.t-s.deerT)/.3,0,1);let dx=S(s.deerX)+48*sc+(1-k)*60*sc,dy=gy+4*sc-Math.sin(k*Math.PI)*40*sc*(1-k*.3);
+      if(L.done){dx+=s.after*280*sc;dy-=Math.abs(Math.sin(s.after*7))*34*sc;}
+      ctx.save();ctx.globalAlpha=k;drawDeer(ctx,dx,dy,sc*.9,L.anim,!L.done&&Math.sin(L.anim*14)>-.3);ctx.restore();
+      if(!L.done||!L.done.ok)drawDim(ctx,S(s.xh),S(s.deerX),gy-120*sc,`${p.D} m tot het hert`,C.red);}
+    if(s&&s.tp!=null){const y=gy+16*sc+34;if(y<H-6){drawDim(ctx,S(s.xh),S(s.xp),y,null,C.blue);if(s.xs!=null)drawDim(ctx,S(s.xp),S(s.xs),y,null,C.red);
+      if(s.xs!=null&&y+20<H){label(ctx,`reactie ${fmt(s.rd,1)} m`,S(s.xh),y+14,C.blue,{font:`700 15px ${HAND}`,align:'left'});label(ctx,`remweg ${fmt(s.bd,1)} m`,S(s.xs),y+14,C.red,{font:`700 15px ${HAND}`,align:'right'});}}}
+    let pitch=0;if(s&&s.ph==='brake')pitch=.07;else if(s&&s.tstop!=null&&!s.hit){const q=s.t-s.tstop+(s.after||0);pitch=.07*Math.exp(-q*5)*Math.cos(q*14);}
+    let mood='happy';if(L.state==='count')mood='determined';else if(s){if(s.hit)mood='dizzy';else if(L.done)mood=L.done.ok?'cool':'sad';else if(s.deerX!=null)mood='scared';else mood='happy';}
+    fxDraw(ctx,L,S,gy,'back');
+    drawCar(ctx,S(cx)-42*sc,gy+2*sc,sc,cx*ppm/(10*sc),s&&(s.ph==='brake'||s.ph==='stop'),mood,L.anim,pitch);
+    if(!s)label(ctx,'Klaar om te rijden',W/2,gy-130*sc,C.soft,{align:'center',font:`700 ${Math.round(20*sc)}px ${HAND}`});
+    fxDraw(ctx,L,S,gy,'front');
+  },
+  graph(ctx,W,H,L){const p=L.p,s=L.sim,v0=s?s.v0:(p.mode==='choose'?(L.inp.v??40)/3.6:p.v0);
+    let tMax=L.tMaxG||6;if(s&&s.t>tMax-.2)tMax=Math.ceil(s.t+1);
+    const g=graph(ctx,W,H,{tMax,yMax:Math.ceil(v0*1.35/5)*5,yl:'v (m/s)'});
+    if(s&&s.tstop!=null&&s.rd!=null){gArea(g,[[s.th,v0],[s.tp,v0]],A(C.blue,.25));gArea(g,[[s.tp,v0],[s.tstop,0]],A(C.red,.2));
+      label(ctx,`reactieafstand ${fmt(s.rd,1)} m`,Math.max(g.m.l+4,Math.min(g.X(s.th)-4,g.W-170)),g.Y(v0)-26,C.blue,{font:`700 15px ${HAND}`});
+      label(ctx,`remweg ${fmt(s.bd,1)} m`,g.X(s.tp)+6,g.Y(v0*.16),C.red,{font:`700 15px ${HAND}`});}
+    if(s&&s.deerX!=null)gVert(g,s.th,C.red,'hert!');
+    if(s&&s.tp!=null&&s.tp-s.th>.35)gVert(g,s.tp,C.blue,'rem');
+    for(const h of L.hist)gLine(g,h,A(C.blue,.2),2);
+    gLine(g,L.tr,C.blue,3.2);
+    if(s&&!L.done)gDot(g,s.t,s.v,C.blue,6);
+    if(!s)gHint(g,'De grafiek verschijnt tijdens het rijden');
+    return g;},
+  hud(L){const s=L.sim;if(!s)return [];const out=[[`t = ${fmt(s.t,1)} s`],[`v = ${fmt(s.v*3.6,0)} km/h`]];if(s.tp!=null)out.push([`reactietijd ${fmt(s.tp-s.th,2)} s`,'warn']);return out;},
+  read(L){const s=L.sim;return s&&s.sd!=null?`stopafstand = ${fmt(s.rd,1)} + ${fmt(s.bd,1)} = ${fmt(s.sd,1)} m`:'';}
+},
+
+/* ---------- Boss ---------- */
+boss:{noTempo:true,
+  gtitle:L=>L.p.phases[L.ph].g==='vt'?'(v,t)-diagram van het spook':'(x,t)-diagram van het spook',
+  init(L){L.ph=0;L.hp=3;L.hpShow=3;L.wrong=0;this.prep(L);},
+  prep(L){const P=L.p.phases[L.ph];L.G=P.g==='vt'?track(P.keys):xtrack(P.keys);},
+  icon(full){return `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 25V13a10 10 0 0 1 20 0v12l-3.3-2.5-3.3 2.5-3.4-2.5-3.3 2.5-3.4-2.5z" fill="${full?'color-mix(in srgb,var(--red) 18%,var(--paper))':'none'}" stroke="${full?'var(--red)':'var(--line)'}" stroke-width="2" stroke-dasharray="4 2.5"/><circle cx="11.5" cy="13" r="1.8" fill="${full?'var(--ink)':'var(--line)'}"/><circle cx="18.5" cy="13" r="1.8" fill="${full?'var(--ink)':'var(--line)'}"/></svg>`;},
+  controls(L){const P=L.p.phases[L.ph];
+    return `<div class="hearts" aria-label="De boss heeft nog ${L.hp} levens"><span>Boss:</span>${[0,1,2].map(i=>this.icon(i<L.hp)).join('')}</div><h3>Ronde ${L.ph+1} van 3</h3><div class="q"><p>${P.q}</p></div>${field('ans',P.lab,P.unit,P.min,P.max,P.step,L.inp.ans??P.def)}`;},
+  goLabel:L=>L.p.phases[L.ph].go,
+  bind(L){bindField('ans');},
+  start(L){const P=L.p.phases[L.ph];L.sim={t:0,ok:Math.abs(L.inp.ans-P.ans)<=P.tol+1e-9,fired:false,after:0,fireT:0};},
+  reset(L){L.sim=null;},
+  step(L,h){const P=L.p.phases[L.ph],s=L.sim;if(!s)return;if(L.done){s.after+=h;return;}
+    s.t+=h;const gr=L.gr||24;
+    if(!s.fired&&s.t>=P.tEv){s.fired=true;s.fireT=s.t;const gx=L.G.x(P.tEv);
+      if(s.ok){sfx.hit();L.hp=Math.max(0,L.hp-1);stars(L,gx,0,-gr*1.5,12);burst(L,gx,0,-gr,16,{sp:200,drag:2,life:.8,size:7,type:'puff',col:A(C.red,.4)});popText(L,gx,-gr*4.5,'RAAK!',C.red,40);shake(L,12);if(L.fx)L.fx.flash=.7;}
+      else{P.trap==='flits'?sfx.flash():sfx.tick();setTimeout(()=>sfx.laugh(),250);popText(L,gx,-gr*4.5,'HAHA!',C.red,32);}}
+    push(L,s.t,0);
+    const last=L.ph===L.p.phases.length-1;
+    if(s.ok&&last&&s.fired&&!s.poof&&s.t>=P.tEv+.9){s.poof=1;const gx=L.G.x(P.tEv);burst(L,gx,0,-gr,30,{sp:240,drag:1.6,life:1.1,size:9,type:'puff',col:A(C.red,.35)});confetti(L,gx,-gr*2,70);sfx.poof();setTimeout(()=>sfx.cheer(),150);}
+    if(s.t>=(s.ok?P.tEv+(last?1.8:1.4):L.G.end+.4)){finish(L,s.ok,s.ok?P.okMsg:P.noMsg(L.inp.ans),s.ok&&last?(L.wrong===0?3:L.wrong<=2?2:1):undefined);}},
+  ghostX(L){const P=L.p.phases[L.ph],s=L.sim;if(!s)return 0;const t=s.ok&&s.fired?P.tEv:Math.min(s.t,L.G.end);return L.G.x(t);},
+  scene(ctx,W,H,L){const P=L.p.phases[L.ph],s=L.sim,sc=SC(W,H),span=P.span,r=18*sc,gr=26*sc;L.r=r;L.gr=gr;
+    paperBg(ctx,W,H);
+    const pl=88*sc,ppm=(W-pl-34*sc)/span,S=m=>pl+m*ppm,gy=Math.round(H*.74);L.map={S,gy,ppm,sc};
+    scenery(ctx,W,gy,9,sc);ground(ctx,W,gy);ruler(ctx,S,0,span,gy,W,{step:10});
+    const shut=s&&s.fired,trapX=P.trap==='val'?(L.inp.ans??P.def):P.trapX;
+    if(P.trap==='flits'){const fl=s&&s.fired?clamp(1-(s.t-s.fireT)*2.5,0,1):0;drawFlitspaal(ctx,S(trapX)+18*sc,gy,sc,fl);label(ctx,`ingesteld: ${fmt(L.inp.ans??P.def,1)} km/h`,S(trapX)+18*sc,gy-104*sc,C.ink,{align:'center',font:`700 ${Math.round(15*sc)}px ${HAND}`});}
+    else{drawTrap(ctx,S(trapX),gy,sc,shut);label(ctx,P.trap==='val'?`val op ${fmt(trapX,1)} m`:'remval',S(trapX),gy+30*sc,C.red,{align:'center',font:`700 ${Math.round(15*sc)}px ${HAND}`});}
+    const gx=this.ghostX(L),hit=s&&s.ok&&s.fired,last=L.ph===L.p.phases.length-1;
+    let gyy=gy-gr*.75-6*sc,scale=1,alpha=1;
+    if(s&&s.fired&&!s.ok){const k=clamp((s.t-s.fireT)/.6,0,1);gyy-=Math.sin(k*Math.PI)*46*sc;}
+    if(hit&&last){const k=clamp((s.t-s.fireT-.4)/.5,0,1);scale=1-k;alpha=1-k;}
+    if(alpha>0){emit(L,'wisp',14,L.fdt||0,()=>fxAdd(L,{type:'puff',wx:gx,ox:(Math.random()-.5)*gr*1.2,oy:-gr*.3,vy:-30,vx:-14,drag:1,max:1,size:3,col:A(C.red,.22),grow:1.5}));
+      ctx.save();ctx.translate(S(gx),gyy);ctx.scale(scale,scale);ctx.rotate(hit&&last?(s.t-s.fireT)*8:0);drawGhost(ctx,0,0,gr,L.anim,{cap:true,hit,laugh:s&&s.fired&&!s.ok||!s&&Math.sin(L.anim*.9)>.7,alpha});ctx.restore();}
+    if(!s)label(ctx,'Boss',S(0),gy-gr*3.1,C.red,{align:'center',font:`700 ${Math.round(18*sc)}px ${HAND}`});
+    let mood=L.state==='count'?'determined':!s?'happy':hit?'excited':s.fired?'sad':'determined';if(L.done&&L.done.ok&&last)mood='cool';
+    fxDraw(ctx,L,S,gy,'back');
+    drawBall(ctx,S(0)-gr-r-14*sc,gy-r,r,0,mood,{t:L.anim,sq:sqv(L)});
+    // HP-balk
+    L.hpShow+=(L.hp-L.hpShow)*Math.min(1,(L.fdt||.016)*6);
+    const bw=Math.min(240,W*.42),bx=W-bw-14,by=W<560?50:16;ctx.save();ctx.fillStyle=C.paper;ctx.strokeStyle=C.ink;ctx.lineWidth=2;rrect(ctx,bx,by,bw,14,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=C.red;rrect(ctx,bx+2,by+2,Math.max(0,(bw-4)*L.hpShow/3),10,5);ctx.fill();ctx.strokeStyle=A(C.ink,.4);ctx.lineWidth=1.5;for(const i of [1,2]){ctx.beginPath();ctx.moveTo(bx+bw*i/3,by+2);ctx.lineTo(bx+bw*i/3,by+12);ctx.stroke();}ctx.restore();
+    label(ctx,'BOSS',bx-8,by+7,C.red,{align:'right',font:`700 15px ${HAND}`});
+    fxDraw(ctx,L,S,gy,'front');
+  },
+  graph(ctx,W,H,L){const P=L.p.phases[L.ph],s=L.sim,G=L.G;
+    const yMax=P.g==='vt'?Math.ceil(Math.max(...P.keys.map(k=>k[1]))*1.3/2)*2:Math.ceil(G.total*1.25/10)*10;
+    const g=graph(ctx,W,H,{tMax:Math.ceil(G.end),yMax,yl:P.g==='vt'?'v (m/s)':'x (m)'});
+    const showWay=L.done||L.hint;
+    if(P.mark.t!=null){if(showWay&&P.way==='area')gArea(g,sample(G.v,0,P.mark.t,80),A(C.blue,.22));gVert(g,P.mark.t,C.ink,`t = ${fmt(P.mark.t,0)} s`);}
+    if(P.mark.t1!=null)gBand(g,P.mark.t1,P.mark.t2,0,yMax,A(C.yellow,.4));
+    gLine(g,P.keys,C.red,3.2);
+    if(showWay&&P.way==='tri'){const [t1,t2]=[P.mark.t1,P.mark.t2],f=P.g==='vt'?G.v:G.x;gTri(g,t1,f(t1),t2,f(t2),C.blue,`Δt = ${fmt(t2-t1,0)} s`,`${P.g==='vt'?'Δv':'Δx'} = ${fmt(f(t2)-f(t1),0)} ${P.g==='vt'?'m/s':'m'}`);}
+    if(showWay&&P.way==='area')label(ctx,`oppervlakte = ${fmt(P.ans,0)} m`,g.X(P.mark.t/2),g.Y(yMax*.12),C.blue,{align:'center',font:`700 16px ${HAND}`});
+    if(s&&!L.done){gVert(g,s.t,A(C.ink,.4),null,[3,4]);const tt=Math.min(s.t,G.end);gDot(g,tt,P.g==='vt'?G.v(tt):G.x(tt),C.red,6);}
+    return g;},
+  hud(L){const s=L.sim;if(!s)return [[`ronde ${L.ph+1} van 3`]];return [[`t = ${fmt(s.t,1)} s`],[`spook: x = ${fmt(this.ghostX(L),1)} m`]];},
+  read(L){return 'rode lijn = het spook';},
+  result(L,ok){const last=L.ph===L.p.phases.length-1;
+    if(!ok){L.wrong++;return {title:'Mis!',noStars:true,workTitle:'Zo moet het',btns:`<button class="btn primary" data-a="retry">Nog een poging</button>${L.hint?'':`<button class="btn" data-a="hint">Toon uitwerking (max. 2★)</button>`}<button class="btn" data-a="map">Kaart</button>`};}
+    if(!last)return {title:'Raak!',noStars:true,btns:`<button class="btn primary" data-a="nextphase">Volgende ronde ▶</button>`};
+    return {title:'Verslagen!',btns:`<button class="btn" data-a="retry2">Nog een keer vechten</button><button class="btn primary" data-a="map">Naar de kaart</button>`};},
+  action(L,a){if(a==='nextphase'){L.ph++;L.inp={};L.hist=[];this.prep(L);retry();$('#gTitle').textContent=this.gtitle(L);}
+    if(a==='retry2'){openLevel(L.id);}}
+}
+};
+/* ================= levels met wisselende waarden ================= */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const isNice=(x,d=1)=>Math.abs(x*10**d-Math.round(x*10**d))<1e-6;
+const N=fmtA;
+const up1=x=>Math.ceil(x*10-1e-9)/10,dn1=x=>Math.floor(x*10+1e-9)/10;
+const half=(x,dir)=>dir<0?Math.floor(x*2+1e-9)/2:Math.ceil(x*2-1e-9)/2;
+const yours=(L,txt)=>L.sim?[['Jouw poging',txt]]:[];
+const SIX=['Stilstaan','Constante snelheid','Versnellen','Vertragen'];
+const SEGTXT={stil:['Klopt: de lijn is horizontaal, x verandert niet.','Verandert x op dat stuk nog?'],cons:['Klopt: een rechte schuine lijn. Er komt elke seconde evenveel meter bij.','Kijk of de lijn recht of krom is, en of hij horizontaal loopt.'],vers:['Goed: de lijn wordt steeds steiler. Er komt elke seconde meer afstand bij.','Wordt de lijn daar steiler of juist minder steil?'],vert:['Goed: de lijn wordt steeds minder steil. Er komt elke seconde minder afstand bij.','Wordt de lijn daar steiler of juist minder steil?']};
+const TIDX={stil:0,cons:1,vers:2,vert:3};
+// bouw een spookrit uit stukken: [naar snelheid, duur]
+function ghostSpec(spec){let t=0,v=0;const keys=[[0,0]],segs=[];
+  for(const [to,dur] of spec){const ty=to===v?(v===0?'stil':'cons'):to>v?'vers':'vert';segs.push({t0:t,t1:t+dur,ty,v0:v,v1:to});t+=dur;v=to;keys.push([t,v]);}
+  return {keys,segs};}
+function segQuiz(seg){return {seg:[seg.t0,seg.t1],q:`Wat doet het spook tussen t = ${N(seg.t0)} s en t = ${N(seg.t1)} s (het gele stuk)?`,opts:SIX,ans:TIDX[seg.ty],why:SEGTXT[seg.ty][0],hint:SEGTXT[seg.ty][1]};}
+function segRows(p){const G=track(p.keys);const rows=p.segs.map(s=>{const dx=G.x(s.t1)-G.x(s.t0),dt=s.t1-s.t0;
+  const d=s.ty==='stil'?'Horizontaal: het spook staat stil.':s.ty==='cons'?`Recht schuin: constante snelheid, ${N(dx)} m in ${N(dt)} s = ${N(s.v0)} m/s.`:s.ty==='vers'?`Steeds steiler: versnellen (van ${N(s.v0)} naar ${N(s.v1)} m/s).`:`Steeds minder steil: vertragen (van ${N(s.v0)} naar ${N(s.v1)} m/s).`;
+  return [`${N(s.t0)} – ${N(s.t1)} s`,d];});
+  rows.push(['Gemiddeld',`<i>v</i><sub>gem</sub> = ${F('Δ<i>x</i>','Δ<i>t</i>')} = ${F(fmt(G.total,1)+' m',N(G.end)+' s')} = ${fmt(G.total/G.end,1)} m/s`]);return rows;}
+// tekentafel: controleer een plan
+function planCross(nodes,gates){const G=track(nodes.map((v,i)=>[i,v])),T=nodes.length-1,out=[];let t=0;
+  for(const g of gates){while(t<=T&&G.x(t)<g.x)t+=.005;if(t>T)return null;out.push(t);}return out;}
+function planOK(nodes,gates){const c=planCross(nodes,gates);return !!c&&c.every((t,i)=>t>=gates[i].o[0]-1e-6&&t<=gates[i].o[1]+1e-6);}
+function win(t,w){return [half(t-w,-1),half(t+w,1)];}
+function drawGen(kind){
+  for(let tries=0;tries<400;tries++){
+    if(kind===1){const v=pick([3.5,4,4.5,5,5.5]),tc=pick([8,8.5,9]),x=Math.round(v*tc),T=10,nodes=new Array(T+1).fill(v);const fin={x,o:win(x/v,.75)};if(fin.o[1]>T)continue;
+      if(!planOK(nodes,[fin]))continue;return {T,vmax:10,gates:[],fin,ex:nodes,exTxt:`Een horizontale lijn op ${N(v)} m/s.`};}
+    const T=12;let nodes,exTxt,gates,fin;
+    if(kind===2){const k=pick([4,5,6]),v1=pick([3,3.5,4,4.5]),v2=pick([5.5,6,6.5,7]);nodes=Array.from({length:T+1},(_,i)=>i<=k?v1:v2);
+      const G=track(nodes.map((v,i)=>[i,v])),xa=Math.round(G.x(rint(3,k)));const ca=planCross(nodes,[{x:xa}]);if(!ca)continue;
+      gates=[{name:'A',x:xa,o:win(ca[0],1)}];const xf=Math.round(G.x(T-.8)),cf=planCross(nodes,[{x:xf}]);if(!cf)continue;fin={x:xf,o:win(cf[0],.75)};
+      exTxt=`${N(v1)} m/s tot <i>t</i> = ${k} s, dan in 1 s omhoog naar ${N(v2)} m/s en zo blijven.`;}
+    else{const k1=pick([2,3]),k2=pick([6,7]),v1=pick([5,6,7]),v2=pick([2,2.5,3]),v3=pick([7,8,9]);nodes=Array.from({length:T+1},(_,i)=>i<=k1?v1:i<=k2?v2:v3);
+      const G=track(nodes.map((v,i)=>[i,v]));const xa=Math.round(G.x(k1-.4)),xb=Math.round(G.x(k2+.4)),xf=Math.round(G.x(T-1.4));
+      const c=planCross(nodes,[{x:xa},{x:xb},{x:xf}]);if(!c)continue;
+      gates=[{name:'A',x:xa,o:win(c[0],.75)},{name:'B',x:xb,o:win(c[1],.5)}];fin={x:xf,o:win(c[2],.5)};
+      exTxt=`${N(v1)} m/s tot <i>t</i> = ${k1} s, dan ${N(v2)} m/s tot <i>t</i> = ${k2} s, dan in 1 s naar ${N(v3)} m/s en zo blijven.`;}
+    if(fin.o[1]>T)continue;const all=[...gates,fin];if(!planOK(nodes,all))continue;
+    let easy=false;for(let v=.5;v<=10;v+=.5)if(planOK(new Array(T+1).fill(v),all)){easy=true;break;}if(easy)continue;
+    return {T,vmax:10,gates,fin,ex:nodes,exTxt};}
+  return {T:12,vmax:10,gates:[{name:'A',x:20,o:[5,7]}],fin:{x:50,o:[10.5,12]},ex:[3.5,3.5,3.5,3.5,3.5,3.5,3.5,6,6,6,6,6,6],exTxt:'3,5 m/s tot <i>t</i> = 6 s, dan in 1 s omhoog naar 6 m/s en zo blijven.'};
+}
+function drawSol(L){const p=L.p,all=[...p.gates,{...p.fin,name:'finish'}],c=planCross(p.ex,all)||[];
+  return [['Idee','De afstand die je aflegt is de oppervlakte onder je (<i>v</i>,<i>t</i>)-lijn. Bij elke slagboom moet de oppervlakte tot dat moment precies zijn afstand zijn, op een tijd dat hij open is.'],['Voorbeeld',p.exTxt],
+    ...all.map((g,i)=>[g.name==='finish'?'Finish':'Slagboom '+g.name,`Oppervlakte ${N(g.x)} m bereikt op <i>t</i> ≈ ${fmt(c[i],2)} s. Open van ${fmt(g.o[0])} tot ${fmt(g.o[1])} s, dus goed.`]),
+    ['Let op','Er zijn veel oplossingen. Elke lijn die op de goede momenten de goede oppervlakte heeft, werkt.']];}
+const vSafe=(D,a,tr)=>a*(-tr+Math.sqrt(tr*tr+2*D/a));
+
+const LEVELS=[
+{id:'1-1',w:1,name:'De eerste trein',kind:'station',
+ gen(){const v=rint(8,16),T=rint(10,15);return {dx:v*T,open:[T-.5,T+.5],T};},
+ text:p=>`<p>De trein staat <b>${p.dx} m</b> verderop. De deuren gaan open op <b>t = ${fmt(p.open[0])} s</b> en weer dicht op <b>t = ${fmt(p.open[1])} s</b>. Kies een constante snelheid zodat je naar binnen rolt terwijl de deuren open zijn.</p>`,
+ given:p=>[['Δ<i>x</i>',`${p.dx} m`],['deuren open',`${fmt(p.open[0])} s tot ${fmt(p.open[1])} s`],['gevraagd','snelheid <i>v</i> in m/s']],
+ sol:L=>{const p=L.p;return [['Gegevens',`Δ<i>x</i> = ${p.dx} m. Je moet aankomen tussen ${fmt(p.open[0])} en ${fmt(p.open[1])} s, dus mik op Δ<i>t</i> = ${N(p.T)} s.`],['Formule',`<i>v</i> = ${F('Δ<i>x</i>','Δ<i>t</i>')}`],['Invullen',`<i>v</i> = ${F(p.dx,N(p.T))} = ${N(p.dx/p.T)} m/s`],['Conclusie',`Alles tussen ${p.dx} / ${fmt(p.open[1])} = ${fmt(up1(p.dx/p.open[1]),1)} m/s en ${p.dx} / ${fmt(p.open[0])} = ${fmt(dn1(p.dx/p.open[0]),1)} m/s werkt. Kies dus ${N(p.dx/p.T)} m/s.`],...yours(L,`<i>v</i> = ${fmt(L.inp.v,1)} m/s geeft Δ<i>t</i> = ${p.dx} / ${fmt(L.inp.v,1)} = ${fmt(p.dx/L.inp.v,2)} s.`)];}},
+{id:'1-2',w:1,name:'Meter in km/h',kind:'station',
+ gen(){const kmh=pick([36,45,54,63,72]),T=pick([10,12,14,16]);return {dx:Math.round(kmh/3.6*T),open:[T-.5,T+.5],kmh:true,T,K:kmh};},
+ text:p=>`<p>Deze bal heeft een snelheidsmeter in <b>km/h</b>. Het perron is <b>${p.dx} m</b> ver en de deuren zijn open van <b>${fmt(p.open[0])} s</b> tot <b>${fmt(p.open[1])} s</b>. Op welke snelheid zet je de meter?</p>`,
+ given:p=>[['Δ<i>x</i>',`${p.dx} m`],['deuren open',`${fmt(p.open[0])} s tot ${fmt(p.open[1])} s`],['gevraagd','snelheid in km/h']],
+ sol:L=>{const p=L.p,v=p.dx/p.T;return [['Gegevens',`Δ<i>x</i> = ${p.dx} m. Mik op het midden: Δ<i>t</i> = ${N(p.T)} s.`],['Formule',`<i>v</i> = ${F('Δ<i>x</i>','Δ<i>t</i>')}`],['Invullen',`<i>v</i> = ${F(p.dx,N(p.T))} = ${N(v)} m/s`],['Omschrijven',`${N(v)} m/s × 3,6 = ${N(v*3.6)} km/h`],['Conclusie',`Alles tussen ongeveer ${Math.ceil(p.dx/p.open[1]*3.6)} en ${Math.floor(p.dx/p.open[0]*3.6)} km/h werkt.`],...yours(L,`${fmt(L.inp.v,0)} km/h = ${fmt(L.inp.v/3.6,2)} m/s, dus Δ<i>t</i> = ${p.dx} / ${fmt(L.inp.v/3.6,2)} = ${fmt(p.dx*3.6/L.inp.v,2)} s.`)];}},
+{id:'1-3',w:1,name:'Eenparig versnellen',kind:'station',
+ gen(){const vb=pick([2,3,4,5,6]),T=pick([8,10,12]);let ve;do{ve=rint(12,22);}while((vb+ve)%2);return {dx:(vb+ve)/2*T,open:[T-.5,T+.5],vb,T,ve};},
+ text:p=>`<p>Je rolt al met <b>${fmt(p.vb)} m/s</b> over de startlijn en versnelt daarna <b>eenparig</b>. De trein staat <b>${p.dx} m</b> verder. De deuren zijn open van <b>${fmt(p.open[0])} s</b> tot <b>${fmt(p.open[1])} s</b>. Welke eindsnelheid ${V('v','e')} moet je hebben als je bij de deur bent?</p>`,
+ given:p=>[['<i>v</i><sub>b</sub>',`${fmt(p.vb)} m/s`],['Δ<i>x</i>',`${p.dx} m`],['deuren open',`${fmt(p.open[0])} s tot ${fmt(p.open[1])} s`],['gevraagd','eindsnelheid <i>v</i><sub>e</sub>']],
+ sol:L=>{const p=L.p,vg=p.dx/p.T;return [['Gegevens',`<i>v</i><sub>b</sub> = ${fmt(p.vb)} m/s, Δ<i>x</i> = ${p.dx} m, mik op Δ<i>t</i> = ${fmt(p.T)} s.`],['Formule',`<i>v</i><sub>gem</sub> = ${F('Δ<i>x</i>','Δ<i>t</i>')} en <i>v</i><sub>gem</sub> = ${F('<i>v</i><sub>b</sub> + <i>v</i><sub>e</sub>','2')}`],['Invullen',`<i>v</i><sub>gem</sub> = ${F(p.dx,fmt(p.T))} = ${N(vg)} m/s, dus ${N(vg)} = ${F(fmt(p.vb)+' + <i>v</i><sub>e</sub>','2')} → <i>v</i><sub>e</sub> = 2 × ${N(vg)} − ${fmt(p.vb)} = ${N(2*vg-p.vb)} m/s`],['Conclusie',`<i>v</i><sub>e</sub> = ${N(2*vg-p.vb)} m/s. Alles tussen ongeveer ${fmt(up1(2*p.dx/p.open[1]-p.vb),1)} en ${fmt(dn1(2*p.dx/p.open[0]-p.vb),1)} m/s werkt.`],...yours(L,`<i>v</i><sub>e</sub> = ${fmt(L.inp.ve,1)} m/s geeft <i>v</i><sub>gem</sub> = ${fmt((p.vb+L.inp.ve)/2,2)} m/s en Δ<i>t</i> = ${fmt(2*p.dx/(p.vb+L.inp.ve),2)} s.`)];}},
+
+{id:'2-1',w:2,name:'Eerste lancering',kind:'launch',
+ gen(){const c=[];for(const a of [2,2.5,3,4,5])for(const dt of [2,2.5,3,4,5]){const v=a*dt;if(v>=8&&v<=20&&isNice(v))c.push([a,dt,v]);}const [a,dt,v]=pick(c);return {vb:0,fix:'dt',dt,vT:v,tol:.5};},
+ text:p=>`<p>Je staat stil op de lanceerbaan. Je booster duwt precies <b>${fmt(p.dt)} s</b>. Om over het ravijn op het platform te landen, moet je bij de schans <b>${N(p.vT)} m/s</b> hebben. Hoe groot moet de versnelling zijn?</p>`,
+ given:p=>[['<i>v</i><sub>b</sub>','0 m/s'],['<i>v</i><sub>e</sub>',`${N(p.vT)} m/s`],['Δ<i>t</i>',`${fmt(p.dt)} s`],['gevraagd','versnelling <i>a</i>']],
+ sol:L=>{const p=L.p,a=p.vT/p.dt;return [['Gegevens',`<i>v</i><sub>b</sub> = 0 m/s, <i>v</i><sub>e</sub> = ${N(p.vT)} m/s, Δ<i>t</i> = ${fmt(p.dt)} s`],['Formule',`<i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')} met Δ<i>v</i> = <i>v</i><sub>e</sub> − <i>v</i><sub>b</sub>`],['Invullen',`Δ<i>v</i> = ${N(p.vT)} − 0 = ${N(p.vT)} m/s, <i>a</i> = ${F(N(p.vT),fmt(p.dt))} = ${fmt(a,1)} m/s²`],['Conclusie',`<i>a</i> = ${fmt(a,1)} m/s²: elke seconde ga je ${fmt(a,1)} m/s harder.`],...yours(L,`<i>a</i> = ${fmt(L.inp.a,1)} m/s² geeft na ${fmt(p.dt)} s: <i>v</i> = ${fmt(L.inp.a,1)} × ${fmt(p.dt)} = ${fmt(L.inp.a*p.dt,1)} m/s.`)];}},
+{id:'2-2',w:2,name:'Doorstarten in km/h',kind:'launch',
+ gen(){const c=[];for(const vb of [3,4,5,6,7])for(const dt of [2,2.5,3,4])for(const vT of [15,20,25]){const a=(vT-vb)/dt;if(isNice(a)&&a>=2&&a<=10)c.push([vb,dt,vT]);}const [vb,dt,vT]=pick(c);return {vb,fix:'dt',dt,vT,tol:.5,kmh:true};},
+ text:p=>`<p>Je rolt al met <b>${fmt(p.vb)} m/s</b> als de booster aangaat. Hij brandt <b>${fmt(p.dt)} s</b>. Bij de schans moet je <b>${N(p.vT*3.6)} km/h</b> hebben. Hoe groot moet de versnelling zijn?</p>`,
+ given:p=>[['<i>v</i><sub>b</sub>',`${fmt(p.vb)} m/s`],['<i>v</i><sub>e</sub>',`${N(p.vT*3.6)} km/h`],['Δ<i>t</i>',`${fmt(p.dt)} s`],['gevraagd','versnelling <i>a</i>']],
+ sol:L=>{const p=L.p,dv=p.vT-p.vb,a=dv/p.dt;return [['Gegevens',`<i>v</i><sub>b</sub> = ${fmt(p.vb)} m/s, <i>v</i><sub>e</sub> = ${N(p.vT*3.6)} km/h, Δ<i>t</i> = ${fmt(p.dt)} s`],['Omschrijven',`${N(p.vT*3.6)} km/h ÷ 3,6 = ${N(p.vT)} m/s`],['Formule',`<i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}`],['Invullen',`Δ<i>v</i> = ${N(p.vT)} − ${fmt(p.vb)} = ${N(dv)} m/s, <i>a</i> = ${F(N(dv),fmt(p.dt))} = ${fmt(a,1)} m/s²`],['Conclusie',`<i>a</i> = ${fmt(a,1)} m/s². Let op: Δ<i>v</i> is ${N(dv)} m/s, niet ${N(p.vT)} m/s, want je had al ${fmt(p.vb)} m/s.`],...yours(L,`<i>a</i> = ${fmt(L.inp.a,1)} m/s² geeft <i>v</i><sub>e</sub> = ${fmt(p.vb)} + ${fmt(L.inp.a,1)} × ${fmt(p.dt)} = ${fmt(p.vb+L.inp.a*p.dt,1)} m/s.`)];}},
+{id:'2-3',w:2,name:'Afremmen',kind:'launch',
+ gen(){const c=[];for(const vb of [20,22,24,26,28,30])for(const a of [-3,-4,-5])for(const vT of [6,8,10]){const dt=(vT-vb)/a;if(isNice(dt)&&dt>=2&&dt<=6)c.push([vb,a,vT]);}const [vb,a,vT]=pick(c);return {vb,fix:'a',a,vT,tol:.5};},
+ text:p=>`<p>Je komt met <b>${fmt(p.vb,0)} m/s</b> aanstormen. Veel te snel! Een remraket vertraagt je met <b>${fmt(-p.a)} m/s²</b>. Bij de schans mag je nog maar <b>${fmt(p.vT)} m/s</b> hebben. Hoe lang moet de remraket branden?</p>`,
+ given:p=>[['<i>v</i><sub>b</sub>',`${fmt(p.vb,0)} m/s`],['<i>v</i><sub>e</sub>',`${fmt(p.vT)} m/s`],['<i>a</i>',`${fmt(p.a)} m/s² (remmen)`],['gevraagd','remduur Δ<i>t</i>']],
+ sol:L=>{const p=L.p,dv=p.vT-p.vb,dt=dv/p.a;return [['Gegevens',`<i>v</i><sub>b</sub> = ${fmt(p.vb,0)} m/s, <i>v</i><sub>e</sub> = ${fmt(p.vT)} m/s, <i>a</i> = ${fmt(p.a)} m/s²`],['Formule',`<i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}, omschrijven: Δ<i>t</i> = ${F('Δ<i>v</i>','<i>a</i>')}`],['Invullen',`Δ<i>v</i> = ${fmt(p.vT)} − ${fmt(p.vb,0)} = ${fmt(dv,0)} m/s, Δ<i>t</i> = ${F(fmt(dv,0),fmt(p.a))} = ${fmt(dt,1)} s`],['Conclusie',`Δ<i>t</i> = ${fmt(dt,1)} s. Bij remmen zijn Δ<i>v</i> en <i>a</i> allebei negatief.`],...yours(L,`Δ<i>t</i> = ${fmt(L.inp.dt,1)} s geeft <i>v</i><sub>e</sub> = ${fmt(p.vb,0)} − ${fmt(-p.a)} × ${fmt(L.inp.dt,1)} = ${fmt(Math.max(0,p.vb+p.a*L.inp.dt),1)} m/s.`)];}},
+
+{id:'3-1',w:3,name:'Volg de schaduw',kind:'shadow',
+ gen(){const v=pick([3,3.5,4,4.5,5]),g=ghostSpec([[0,pick([1,1.5,2])],[v,v>4?1.5:1],[v,pick([4,5,6])],[0,1],[0,2]]);return {...g,quiz:segQuiz(Math.random()<.65?g.segs[2]:g.segs[4])};},
+ text:()=>`<p>Het spook start naast je en wordt dan <b>onzichtbaar</b>. Je ziet alleen zijn (x,t)-diagram. Rij zo dat jouw blauwe lijn over zijn rode stippellijn valt.</p>`,
+ given:p=>[['duur',`${N(p.keys[p.keys.length-1][0])} s`],['gehaald','gemiddeld minder dan 4 m afwijking'],['★★★','minder dan 1,2 m']],
+ sol:L=>segRows(L.p)},
+{id:'3-2',w:3,name:'Snel en langzaam',kind:'shadow',
+ gen(){let vs;do{vs=[pick([2,3]),pick([4,5,6]),pick([2,3,4])].sort(()=>Math.random()-.5);}while(new Set(vs).size<3||Math.max(...vs)<4);
+   const rp=(a,b)=>Math.max(.5,half(Math.abs(b-a)/5,1));const [a,b,c]=vs;
+   const g=ghostSpec([[a,rp(0,a)],[a,3],[b,rp(a,b)],[b,3],[0,rp(b,0)],[0,1.5],[c,rp(0,c)],[c,3]]);
+   const cand=[g.segs[1],g.segs[3],g.segs[5],g.segs[7]];const best=cand.reduce((m,s,i)=>s.v0>cand[m].v0?i:m,0);
+   return {...g,quiz:{seg:null,q:'Op welk stuk gaat het spook het snelst?',opts:cand.map(s=>`t = ${N(s.t0)} tot ${N(s.t1)} s`),ans:best,why:'Ja: daar is de lijn het steilst. Hoe steiler, hoe sneller.',hint:'Zoek het stuk waar de lijn het steilst omhoog gaat.'}};},
+ text:()=>`<p>Dit spook wisselt van tempo. Lees de steilheid van zijn lijn: hoe steiler, hoe harder je moet. Een horizontaal stuk betekent: stoppen!</p>`,
+ given:p=>[['duur',`${N(p.keys[p.keys.length-1][0])} s`],['gehaald','gemiddeld minder dan 4 m afwijking'],['★★★','minder dan 1,2 m']],
+ sol:L=>segRows(L.p)},
+{id:'3-3',w:3,name:'Optrekken en remmen',kind:'shadow',
+ gen(){const [a,t1]=pick([[1.5,4],[2,3],[1.5,3],[2,2.5]]),v=a*t1,g=ghostSpec([[v,t1],[v,pick([2,3])],[0,pick([3,4])],[0,2]]);return {...g,quiz:segQuiz(Math.random()<.6?g.segs[2]:g.segs[0])};},
+ text:()=>`<p>Nu geen plotselinge sprongen: dit spook trekt rustig op en remt rustig af. Je moet dus geleidelijk gas geven en geleidelijk remmen.</p>`,
+ given:p=>[['duur',`${N(p.keys[p.keys.length-1][0])} s`],['gehaald','gemiddeld minder dan 4 m afwijking'],['★★★','minder dan 1,2 m']],
+ sol:L=>segRows(L.p)},
+
+{id:'4-1',w:4,name:'Teken je rit',kind:'draw',gen:()=>drawGen(1),
+ text:p=>`<p>Hier bestuur je niet zelf: je <b>tekent</b> de snelheid. De bal rijdt precies wat jouw (v,t)-diagram zegt. Kom door de finish op <b>${p.fin.x} m</b> terwijl die open is: tussen <b>${fmt(p.fin.o[0])} s</b> en <b>${fmt(p.fin.o[1])} s</b>.</p>`,
+ given:p=>[['finish',`x = ${p.fin.x} m`],['open',`${fmt(p.fin.o[0])} s tot ${fmt(p.fin.o[1])} s`],['tip','oppervlakte onder de lijn = afstand']],
+ sol:drawSol},
+{id:'4-2',w:4,name:'De slagboom',kind:'draw',gen:()=>drawGen(2),
+ text:p=>`<p>Op <b>${p.gates[0].x} m</b> staat slagboom A. Die is alleen open van <b>${fmt(p.gates[0].o[0])} tot ${fmt(p.gates[0].o[1])} s</b>. De finish op <b>${p.fin.x} m</b> is open van <b>${fmt(p.fin.o[0])} tot ${fmt(p.fin.o[1])} s</b>. Teken een rit die door allebei komt.</p>`,
+ given:p=>[['slagboom A',`${p.gates[0].x} m, open ${fmt(p.gates[0].o[0])} – ${fmt(p.gates[0].o[1])} s`],['finish',`${p.fin.x} m, open ${fmt(p.fin.o[0])} – ${fmt(p.fin.o[1])} s`]],
+ sol:drawSol},
+{id:'4-3',w:4,name:'Drie poorten',kind:'draw',gen:()=>drawGen(3),
+ text:p=>`<p>Drie poorten! Slagboom A op <b>${p.gates[0].x} m</b> (open ${fmt(p.gates[0].o[0])} – ${fmt(p.gates[0].o[1])} s), slagboom B op <b>${p.gates[1].x} m</b> (open ${fmt(p.gates[1].o[0])} – ${fmt(p.gates[1].o[1])} s) en de finish op <b>${p.fin.x} m</b> (open ${fmt(p.fin.o[0])} – ${fmt(p.fin.o[1])} s). Eerst snel, dan langzaam en dan weer snel.</p>`,
+ given:p=>[['slagboom A',`${p.gates[0].x} m, open ${fmt(p.gates[0].o[0])} – ${fmt(p.gates[0].o[1])} s`],['slagboom B',`${p.gates[1].x} m, open ${fmt(p.gates[1].o[0])} – ${fmt(p.gates[1].o[1])} s`],['finish',`${p.fin.x} m, open ${fmt(p.fin.o[0])} – ${fmt(p.fin.o[1])} s`]],
+ sol:drawSol},
+
+{id:'5-1',w:5,name:'Het hert',kind:'rush',
+ gen(){const kmh=pick([36,45,54,63]),v0=kmh/3.6,a=pick([6,7.5,8]);return {mode:'react',v0,a,D:Math.round(v0*v0/(2*a)+v0*pick([.7,.75,.8])),kmh};},
+ text:p=>`<p>Je rijdt <b>${p.kmh} km/h</b> (${N(p.v0)} m/s). Ergens springt een hert de weg op, <b>${p.D} m</b> voor je auto. Druk zo snel mogelijk op <b>REM</b>. Zo meten we jouw echte reactietijd.</p>`,
+ given:p=>[['<i>v</i>',`${N(p.v0)} m/s (${p.kmh} km/h)`],['remvertraging',`${fmt(p.a)} m/s²`],['hert',`${p.D} m voor je`],['★★★','reactietijd tot 0,40 s']],
+ sol:L=>{const p=L.p,tr=L.sim?.tr??.5,trem=p.v0/p.a,bd=p.v0*trem/2,rd=p.v0*tr,sd=rd+bd;return [['Gegevens',`<i>v</i> = ${N(p.v0)} m/s, <i>a</i> = ${fmt(p.a)} m/s², jouw reactietijd <i>t</i><sub>r</sub> = ${fmt(tr,2)} s`],['Formule',`<i>t</i><sub>rem</sub> = ${F('<i>v</i>','<i>a</i>')}, reactieafstand = <i>v</i> × <i>t</i><sub>r</sub>, remweg = ½ × <i>v</i> × <i>t</i><sub>rem</sub>`],['Invullen',`<i>t</i><sub>rem</sub> = ${N(p.v0)} / ${fmt(p.a)} = ${fmt(trem,2)} s. Reactieafstand = ${N(p.v0)} × ${fmt(tr,2)} = ${fmt(rd,1)} m. Remweg = ½ × ${N(p.v0)} × ${fmt(trem,2)} = ${fmt(bd,1)} m.`],['Conclusie',`Stopafstand = ${fmt(rd,1)} + ${fmt(bd,1)} = ${fmt(sd,1)} m. ${sd<p.D?`Minder dan ${p.D} m: op tijd!`:`Meer dan ${p.D} m: te laat.`} Je mag hier hooguit (${p.D} − ${fmt(bd,1)}) / ${N(p.v0)} = ${fmt((p.D-bd)/p.v0,2)} s reageren.`]];}},
+{id:'5-2',w:5,name:'Moe achter het stuur',kind:'rush',
+ gen(){const c=[];for(const v0 of [15,20,25])for(const a of [5,6,7.5,8])for(const tr of [.6,.7,.8,.9,1]){const bd=v0*v0/(2*a);if(isNice(v0/a)&&isNice(bd))c.push([v0,a,tr]);}const [v0,a,tr]=pick(c);const sd=v0*tr+v0*v0/(2*a);return {mode:'predict',v0,a,tr,D:Math.ceil(sd)+4};},
+ text:p=>`<p>Een vermoeide bestuurder rijdt <b>${N(p.v0*3.6)} km/h</b> (${p.v0} m/s) en reageert pas na <b>${fmt(p.tr)} s</b>. De remmen vertragen met <b>${fmt(p.a)} m/s²</b>. Voorspel de stopafstand. Daarna rijdt de auto en zie je de oppervlakte in de grafiek.</p>`,
+ given:p=>[['<i>v</i>',`${p.v0} m/s`],['<i>t</i><sub>r</sub>',`${fmt(p.tr)} s`],['<i>a</i>',`${fmt(p.a)} m/s²`],['gevraagd','stopafstand (goed binnen 2 m)']],
+ sol:L=>{const p=L.p,trem=p.v0/p.a,rd=p.v0*p.tr,bd=p.v0*trem/2;return [['Gegevens',`<i>v</i> = ${p.v0} m/s, <i>t</i><sub>r</sub> = ${fmt(p.tr)} s, <i>a</i> = ${fmt(p.a)} m/s²`],['Formule',`<i>t</i><sub>rem</sub> = ${F('<i>v</i>','<i>a</i>')}, stopafstand = <i>v</i> × <i>t</i><sub>r</sub> + ½ × <i>v</i> × <i>t</i><sub>rem</sub>`],['Invullen',`<i>t</i><sub>rem</sub> = ${p.v0} / ${fmt(p.a)} = ${N(trem)} s. Reactieafstand = ${p.v0} × ${fmt(p.tr)} = ${N(rd)} m (rechthoek). Remweg = ½ × ${p.v0} × ${N(trem)} = ${N(bd)} m (driehoek).`],['Conclusie',`Stopafstand = ${N(rd)} + ${N(bd)} = ${N(rd+bd)} m.`]];}},
+{id:'5-3',w:5,name:'Hoe hard durf je?',kind:'rush',
+ gen(){const D=pick([35,40,45,50]),a=pick([5,6,7]),t3=Math.round(vSafe(D,a,.55)*3.6*.92/5)*5;return {mode:'choose',a,D,st:[t3-20,t3-10,t3]};},
+ text:p=>`<p>Je bezorgt pizza's: hoe sneller, hoe beter. Maar er kan een hert opduiken op <b>${p.D} m</b>. Je remmen vertragen met <b>${fmt(p.a)} m/s²</b>. Kies je snelheid en reageer zelf. Stop je op tijd? ★ vanaf ${p.st[0]} km/h, ★★ vanaf ${p.st[1]} km/h, ★★★ vanaf ${p.st[2]} km/h.</p>`,
+ given:p=>[['hert',`${p.D} m voor je`],['<i>a</i>',`${fmt(p.a)} m/s²`],['jouw <i>t</i><sub>r</sub>',save.rt?`${fmt(save.rt,2)} s (uit 5-1)`:'nog niet gemeten']],
+ sol:L=>{const p=L.p,tr=L.sim?.tr??save.rt??.5,vm=vSafe(p.D,p.a,tr),v=L.inp.v/3.6;
+  return [['Gegevens',`<i>a</i> = ${fmt(p.a)} m/s², hert op ${p.D} m, reactietijd <i>t</i><sub>r</sub> = ${fmt(tr,2)} s`],['Formule',`stopafstand = <i>v</i> × <i>t</i><sub>r</sub> + ½ × <i>v</i> × <i>t</i><sub>rem</sub> met <i>t</i><sub>rem</sub> = ${F('<i>v</i>','<i>a</i>')}`],['Invullen',`Bij ${fmt(L.inp.v,0)} km/h = ${fmt(v,1)} m/s: ${fmt(v,1)} × ${fmt(tr,2)} + ½ × ${fmt(v,1)} × ${fmt(v/p.a,2)} = ${fmt(v*tr+v*v/(2*p.a),1)} m`],['Conclusie',`Met jouw reactietijd kun je maximaal ongeveer ${fmt(vm,1)} m/s = ${fmt(vm*3.6,0)} km/h rijden en nog op tijd stoppen.`]];}},
+
+{id:'B',w:6,name:'Boss',kind:'boss',
+ gen(){const ph=[];
+  {let v,t1;do{v=pick([4,5,6,8]);t1=pick([2,3,4]);}while((v*t1)%2);const pl=pick([3,4,5]),dec=pick([2,3]),t2=t1+pl,ans=v*t1/2+pl*v,tot=ans+v*dec/2,span=Math.ceil((tot+5)/5)*5;
+   ph.push({g:'vt',keys:[[0,0],[t1,v],[t2,v],[t2+dec,0]],q:`In de grafiek zie je het (v,t)-diagram van de boss. <b>Waar is het spook op t = ${t2} s?</b> Zet je val precies op die plek.`,lab:'Positie van je val',unit:'m',min:0,max:span,step:.5,def:Math.round(span/4),ans,tol:1,tEv:t2,trap:'val',span,mark:{t:t2},way:'area',go:'Val zetten ▶',
+    okMsg:`Het spook liep precies in je val op ${N(ans)} m. Raak!`,noMsg:a=>`Je val stond op ${fmt(a,1)} m, maar daar was het spook op t = ${t2} s niet. Tip: de afstand is de oppervlakte onder de (v,t)-lijn.`,
+    sol:[['Gegevens',`Het (v,t)-diagram: van 0 naar ${v} m/s in ${t1} s, dan ${v} m/s tot <i>t</i> = ${t2} s.`],['Formule','afstand = oppervlakte onder de (<i>v</i>,<i>t</i>)-lijn'],['Invullen',`0 – ${t1} s (driehoek): ½ × ${t1} × ${v} = ${N(v*t1/2)} m. ${t1} – ${t2} s (rechthoek): ${pl} × ${v} = ${pl*v} m.`],['Conclusie',`<i>x</i> = ${N(v*t1/2)} + ${pl*v} = ${N(ans)} m`]]});}
+  {const v=pick([5,6,7.5,8,10]),t1=pick([1,2]),va=pick([3,4]),x1=va*t1,dT=pick([3,4]),t2=t1+dT,x2=x1+v*dT,kmh=v*3.6,span=Math.ceil((x2+6)/5)*5;
+   ph.push({g:'xt',keys:[[0,0],[t1,x1],[t2,x2],[t2+2,x2]],q:`Nu zie je het (x,t)-diagram. Tussen t = ${t1} s en t = ${t2} s rijdt het spook langs de flitspaal. <b>Hoe hard gaat het spook daar, in km/h?</b>`,lab:'Flitspaal instellen op',unit:'km/h',min:0,max:60,step:.1,def:10,ans:kmh,tol:.5,tEv:t1+dT/2,trap:'flits',trapX:x1+v*dT/2,span,mark:{t1,t2},way:'tri',go:'Flitspaal aan ▶',
+    okMsg:'Flits! De flitspaal stond goed afgesteld en het spook is gepakt.',noMsg:a=>`De flitspaal stond op ${fmt(a,1)} km/h. Dat was niet de snelheid van het spook, dus hij ontsnapte. Tip: lees Δx en Δt af en reken om naar km/h.`,
+    sol:[['Gegevens',`Op <i>t</i> = ${t1} s is <i>x</i> = ${N(x1)} m, op <i>t</i> = ${t2} s is <i>x</i> = ${N(x2)} m.`],['Formule',`<i>v</i> = ${F('Δ<i>x</i>','Δ<i>t</i>')}`],['Invullen',`<i>v</i> = ${F(`${N(x2)} − ${N(x1)}`,`${t2} − ${t1}`)} = ${F(N(x2-x1),dT)} = ${fmt(v,1)} m/s`],['Omschrijven',`${fmt(v,1)} m/s × 3,6 = ${N(kmh)} km/h`],['Conclusie',`Het spook rijdt ${N(kmh)} km/h.`]]});}
+  {let v1,v2,dT,a;do{v1=pick([8,9,10,12]);v2=pick([2,3,4]);dT=pick([2,3]);a=(v2-v1)/dT;}while(!isNice(a));const t1=pick([3,4]),keys=[[0,v1],[t1,v1],[t1+dT,v2],[t1+dT+3,v2]],G=track(keys),span=Math.ceil((G.total+5)/5)*5;
+   ph.push({g:'vt',keys,q:`Laatste ronde! Het spook remt tussen t = ${t1} s en t = ${t1+dT} s. De remval werkt alleen met de juiste versnelling. <b>Hoe groot is <i>a</i>?</b> (Remmen = negatief.)`,lab:'Versnelling <i>a</i>',unit:'m/s²',min:-10,max:10,step:.1,def:0,ans:a,tol:.05,tEv:t1+dT/2,trap:'rem',trapX:G.x(t1+dT/2),span,mark:{t1,t2:t1+dT},way:'tri',go:'Remval aan ▶',
+    okMsg:'De remval klapte dicht. De boss is verslagen!',noMsg:x=>Math.abs(x+a)<.06?'Bijna! Het spook remt, dus zijn snelheid neemt af: <i>a</i> is negatief.':`${fmt(x,1)} m/s² klopt niet. Tip: <i>a</i> = Δv / Δt. Lees Δv en Δt af uit het (v,t)-diagram.`,
+    sol:[['Gegevens',`Op <i>t</i> = ${t1} s is <i>v</i> = ${v1} m/s, op <i>t</i> = ${t1+dT} s is <i>v</i> = ${v2} m/s.`],['Formule',`<i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}`],['Invullen',`Δ<i>v</i> = ${v2} − ${v1} = ${fmt(v2-v1,0)} m/s, <i>a</i> = ${F(fmt(v2-v1,0),dT)} = ${fmt(a,1)} m/s²`],['Conclusie',`<i>a</i> = ${fmt(a,1)} m/s²: het spook vertraagt.`]]});}
+  return {phases:ph};},
+ text:()=>`<p>De boss daagt je uit. Elke ronde zie je één van zijn grafieken. Reken goed, zet je val en vang hem drie keer.</p>`,
+ given:()=>[['ronde 1','oppervlakte in een (v,t)-diagram'],['ronde 2','snelheid uit een (x,t)-diagram'],['ronde 3','versnelling uit een (v,t)-diagram'],['★★★','geen enkele misser']],
+ sol:L=>L.p.phases[L.ph].sol}
+];
+
+
+/* ================= werelden ================= */
+const WORLDS=[
+{id:1,mark:'§1',name:'Het Station',sub:'De gemiddelde snelheid',desc:'Haal de trein. Reken uit hoe snel je moet rollen, ook in km/h en met eenparig versnellen.',
+ formula:`<p class="eq"><i>v</i> = ${F('Δ<i>x</i>','Δ<i>t</i>')}</p><small>snelheid (m/s) = afstand (m) gedeeld door tijd (s)</small><p class="eq"><i>v</i><sub>gem</sub> = ${F('<i>v</i><sub>b</sub> + <i>v</i><sub>e</sub>','2')}</p><small>alleen bij eenparig versnellen of vertragen</small><p class="eq">1 m/s = 3,6 km/h</p><small>km/h naar m/s: delen door 3,6. Andersom: keer 3,6.</small>`,
+ cheat:`<p class="eq"><i>v</i> = ${F('Δ<i>x</i>','Δ<i>t</i>')}</p><p class="eq"><i>v</i><sub>gem</sub> = ${F('<i>v</i><sub>b</sub> + <i>v</i><sub>e</sub>','2')}</p><ul><li>De tweede formule alleen bij eenparig versnellen of vertragen.</li><li>km/h ÷ 3,6 = m/s, m/s × 3,6 = km/h</li><li>Optrekken uit stilstand: <i>v</i><sub>b</sub> = 0. Remmen tot stilstand: <i>v</i><sub>e</sub> = 0.</li><li>Stappenplan: gegevens, omschrijven, formule, invullen, eenheid, conclusie.</li></ul>`},
+{id:2,mark:'§2',name:'De Lanceerbaan',sub:'Versnelling',desc:'Stel je booster af, zodat je precies snel genoeg over het ravijn springt. Niet te zacht, niet te hard.',
+ formula:`<p class="eq"><i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}</p><small>versnelling in m/s²: hoeveel m/s je per seconde sneller gaat</small><p class="eq">Δ<i>v</i> = <i>v</i><sub>e</sub> − <i>v</i><sub>b</sub></p><small>eindsnelheid min beginsnelheid</small><ul><li>Remmen: Δ<i>v</i> is negatief, dus <i>a</i> ook.</li><li>Δ<i>v</i> is iets anders dan <i>v</i><sub>gem</sub>.</li></ul>`,
+ cheat:`<p class="eq"><i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}</p><p class="eq">Δ<i>v</i> = <i>v</i><sub>e</sub> − <i>v</i><sub>b</sub></p><ul><li>Eenheid: m/s² (m/s per s).</li><li>Vertraging: <i>a</i> is negatief.</li><li>Δ<i>v</i> (toename van de snelheid) is niet <i>v</i><sub>gem</sub> (gemiddelde snelheid).</li></ul>`},
+{id:3,mark:'§3',name:'De Schaduw',sub:'Het (x,t)-diagram',desc:'Het spook wordt onzichtbaar. Je ziet alleen zijn (x,t)-diagram en moet er zo dicht mogelijk bij blijven.',
+ formula:`<ul><li>Horizontale lijn: stilstand</li><li>Rechte schuine lijn: constante snelheid</li><li>Steeds steiler: versnellen</li><li>Steeds minder steil: vertragen</li><li>Hoe steiler, hoe sneller</li></ul><p class="eq"><i>v</i><sub>gem</sub> = ${F('Δ<i>x</i>','Δ<i>t</i>')}</p><small>lees Δx en Δt af uit het diagram</small>`,
+ cheat:`<ul><li>Horizontaal: stilstand</li><li>Recht schuin: constante snelheid</li><li>Steeds steiler: versnellen</li><li>Steeds minder steil: vertragen</li><li>Steiler = sneller</li><li><i>v</i><sub>gem</sub> = Δ<i>x</i> / Δ<i>t</i>, afgelezen uit het diagram</li></ul>`},
+{id:4,mark:'§4',name:'De Tekentafel',sub:'Het (v,t)-diagram',desc:'Teken een (v,t)-diagram. De bal rijdt precies wat jij tekent, langs slagbomen die maar even open zijn.',
+ formula:`<ul><li>Lijn op nul: stilstand</li><li>Horizontaal boven nul: constante snelheid</li><li>Stijgend: versnellen</li><li>Dalend: vertragen (je gaat nog wel vooruit)</li><li>Hoe hoger, hoe sneller</li></ul><p class="eq"><i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}</p><small>de helling van de lijn. Vooruitblik §5: de oppervlakte onder de lijn is de afstand.</small>`,
+ cheat:`<ul><li>Op nul: stilstand</li><li>Horizontaal boven nul: constante snelheid</li><li>Stijgend: versnellen</li><li>Dalend: vertragen, maar nog vooruit</li><li>Hoger = sneller</li><li><i>a</i> = Δ<i>v</i> / Δ<i>t</i> is de helling</li></ul>`},
+{id:5,mark:'§5',name:'De Spits',sub:'De oppervlaktemethode',desc:'Er springt een hert op de weg. Meet je echte reactietijd en reken met reactieafstand, remweg en stopafstand.',
+ formula:`<p class="eq">afstand = oppervlakte onder de (<i>v</i>,<i>t</i>)-lijn</p><ul><li>Rechthoek: <i>v</i> × <i>t</i></li><li>Driehoek: ½ × <i>v</i> × <i>t</i></li></ul><p class="eq">stopafstand = reactieafstand + remweg</p><small>reactieafstand = <i>v</i> × <i>t</i><sub>r</sub> · remweg = ½ × <i>v</i> × <i>t</i><sub>rem</sub> met <i>t</i><sub>rem</sub> = <i>v</i> / <i>a</i></small>`,
+ cheat:`<ul><li>Verplaatsing = oppervlakte onder de (<i>v</i>,<i>t</i>)-grafiek</li><li>Rechthoek: <i>v</i> × <i>t</i>, driehoek: ½ × <i>v</i> × <i>t</i></li><li>Reactieafstand: afstand tijdens je reactietijd</li><li>Remweg: afstand tijdens het remmen</li><li>Stopafstand = reactieafstand + remweg</li></ul>`},
+{id:6,mark:'Boss',name:'Boss',sub:'Alles door elkaar',desc:'Het laatste gevecht. Lees de grafieken van de boss, reken goed en vang hem in drie rondes.',
+ formula:`<p class="eq"><i>v</i> = ${F('Δ<i>x</i>','Δ<i>t</i>')}</p><p class="eq"><i>a</i> = ${F('Δ<i>v</i>','Δ<i>t</i>')}</p><p class="eq">afstand = oppervlakte</p><small>onder de (<i>v</i>,<i>t</i>)-lijn · 1 m/s = 3,6 km/h</small>`}
+];
+
+/* ================= start ================= */
+function boot(data){
+  if(data&&data.stars)loadSave(data);
+  syncMute();renderMap();scr.map.focus({preventScroll:true});
+  $('#mapSvg').addEventListener('click',e=>{const n=e.target.closest('.node');if(n){sfx.click();focusWorld(n.dataset.w);}});
+  $('#mapSvg').addEventListener('keydown',e=>{const n=e.target.closest('.node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();focusWorld(n.dataset.w);}});
+  $('#worlds').addEventListener('click',e=>{const b=e.target.closest('.lvbtn');if(b&&!b.disabled){sfx.click();openLevel(b.dataset.id);}});
+  $('#backBtn').addEventListener('click',()=>{sfx.click();showMap();});
+  $('#newVals').addEventListener('click',()=>{if(!L||L.state==='run'||L.state==='count'){toast('Stop eerst je run');return;}openLevel(L.id,true);});
+  for(const id of ['#sheetBtn','#sheetBtn2'])$(id).addEventListener('click',()=>{sfx.click();openCheat();});
+  $('#cheatClose').addEventListener('click',()=>{$('#cheat').hidden=true;});
+  for(const id of ['#cheat','#ask','#dev'])$(id).addEventListener('click',e=>{if(e.target.id===id.slice(1))$(id).hidden=true;});
+  for(const id of ['#muteBtn','#muteBtn2'])$(id).addEventListener('click',()=>{save.mute=!save.mute;persist();syncMute();sfx.click();});
+  $('#devBtn').addEventListener('click',()=>{sfx.click();openDev();});
+  $('#resetBtn').addEventListener('click',()=>{$('#ask').hidden=false;$('#askNo').focus();});
+  $('#askNo').addEventListener('click',()=>{$('#ask').hidden=true;});
+  $('#askYes').addEventListener('click',()=>{save={stars:{},rt:null,mute:save.mute,open:false};persist();$('#ask').hidden=true;renderMap();});
+  const ro=new ResizeObserver(()=>{if(!scr.map.hidden)drawMap();});ro.observe($('#mapSvg'));
+  const mo=new MutationObserver(()=>{readColors();drawMap();});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();drawMap();});}catch(e){}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawMap());
+  try{window.claude?.hot?.snapshot?.(()=>save);}catch(e){}
+  window.__spookrit={planOK,track,pause:b=>{paused=b;},adv:sec=>{for(let i=0;i<Math.round(sec*60);i++)tick(1/60);},open:openLevel,map:showMap,get L(){return L;},save:()=>save,KINDS,LEVELS};
+  requestAnimationFrame(frame);
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
+})();
+
+</script>
+</body>
+</html>
