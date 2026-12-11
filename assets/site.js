@@ -88,7 +88,7 @@ if(page==='spel'){
   gamesP.then(gs=>{const g=gs.find(x=>x.id===id);
     if(!g){$('#gTitle').textContent='Spel niet gevonden';$('#loading').textContent='Dit spel bestaat niet (meer).';for(const b of ['#reload','#full','#newTab'])$(b).hidden=true;$('#gDesc').innerHTML='<p>Kies een ander spel uit de lijst.</p>';$('#howH').hidden=true;
       $('#more').innerHTML=sorted(gs).slice(0,3).map(card).join('');return;}
-    document.title=`${g.title} · Newton's Corner`;$('#gTitle').textContent=g.title;
+    document.title=`${g.title} · Newton's Corner`;if(g.orientation==='landscape'){st.dataset.orient='landscape';if(touch)st.classList.add('rot');}$('#gTitle').textContent=g.title;
     const src=safePath(g.entry);if(src){fr.src=src;$('#newTab').href=src;}else $('#loading').textContent='Dit spel heeft geen geldig startbestand.';
     fr.addEventListener('load',()=>{$('#loading').hidden=true;},{once:true});
     $('#gDesc').innerHTML=paras(g.description||g.tagline||'');
@@ -100,7 +100,24 @@ if(page==='spel'){
     $('#more').innerHTML=more.length?more.map(card).join(''):emptyBox('Binnenkort meer','We werken aan nieuwe spellen.');
   }).catch(()=>{$('#gTitle').textContent='Spel kon niet laden';});
   $('#reload').addEventListener('click',()=>{if(fr.src){$('#loading').hidden=false;fr.addEventListener('load',()=>{$('#loading').hidden=true;},{once:true});fr.src=fr.src;}});
-  $('#full').addEventListener('click',()=>{const el=st;try{if(document.fullscreenElement)document.exitFullscreen();else (el.requestFullscreen||el.webkitRequestFullscreen).call(el);}catch(e){}});
-  document.addEventListener('fullscreenchange',()=>{$('#full').lastChild.textContent=document.fullscreenElement?'Sluiten':'Volledig scherm';try{fr.focus();}catch(e){}});
+  /* Volledig scherm: echt fullscreen waar het kan, anders (iPhone) een vaste laag over de hele pagina.
+     Liggende spellen draaien we op een telefoon die rechtop staat een kwartslag. */
+  const fsBtn=$('#full'),touch=matchMedia('(pointer:coarse)').matches;let pseudo=false;
+  const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+  const inFs=()=>pseudo||fsEl()===st;
+  const sync=()=>{const on=inFs();st.classList.toggle('in-fs',on);document.documentElement.classList.toggle('nc-lock',pseudo);fsBtn.lastChild.textContent=on?'Sluiten':'Volledig scherm';};
+  const enter=async()=>{
+    const req=st.requestFullscreen||st.webkitRequestFullscreen;
+    if(req){try{await req.call(st,{navigationUI:'hide'});}catch(e){}}
+    if(!fsEl()&&st.dataset.orient){await new Promise(r=>setTimeout(r,250));if(!fsEl())pseudo=true;}
+    if(touch&&st.dataset.orient==='landscape'&&fsEl()&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});
+    sync();try{fr.focus();}catch(e){}
+  };
+  const leave=()=>{if(pseudo){pseudo=false;sync();}else if(fsEl()){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}}
+    try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){}};
+  fsBtn.addEventListener('click',()=>{inFs()?leave():enter();});
+  $('#fsX').addEventListener('click',leave);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pseudo)leave();});
+  for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{sync();try{fr.focus();}catch(e){}});
 }
 })();

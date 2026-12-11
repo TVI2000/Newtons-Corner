@@ -211,7 +211,7 @@ function resetForm(){editing=null;Z=null;coverFile=null;if(coverURL)URL.revokeOb
   $('#coverHelp').textContent='Liefst 1600 × 1000 pixels. Geen afbeelding? Dan maakt de site er zelf een in de kleur die je kiest.';
   $('#tryBtn').disabled=true;$('#resetBtn').hidden=true;$('#pubBtn').textContent='Publiceren';checkId();renderPreview();}
 function editGame(id){const g=games.find(x=>x.id===id);if(!g)return;resetForm();editing=id;
-  f('title').value=g.title||'';f('id').value=g.id;f('id').disabled=true;f('tagline').value=g.tagline||'';f('description').value=g.description||'';f('howto').value=g.howto||'';f('subject').value=g.subject||'';f('level').value=g.level||'';f('topics').value=(g.topics||[]).join(', ');f('makers').value=g.makers||'';f('featured').checked=!!g.featured;
+  f('title').value=g.title||'';f('id').value=g.id;f('id').disabled=true;f('tagline').value=g.tagline||'';f('description').value=g.description||'';f('howto').value=g.howto||'';f('subject').value=g.subject||'';f('level').value=g.level||'';f('topics').value=(g.topics||[]).join(', ');f('makers').value=g.makers||'';f('orient').value=g.orientation||'';f('featured').checked=!!g.featured;
   color=COLORS.includes(g.color)?g.color:COLORS[0];for(const x of $('#colors').children)x.setAttribute('aria-pressed',String(x.dataset.c===color));
   $('#addTitle').textContent='Spel bewerken: '+g.title;$('#addSub').textContent='Pas de gegevens aan. Een nieuwe zip uploaden is niet nodig, alleen als je een nieuwe versie van het spel hebt.';
   $('#coverHelp').textContent=g.coverAuto?'Nu een automatische omslag. Kies een afbeelding om die te vervangen.':'Kies alleen een afbeelding als je de huidige omslag wilt vervangen.';
@@ -241,7 +241,7 @@ $('#form').addEventListener('submit',async e=>{
       if(coverFile){const p=`${dir}cover.${coverFile.ext}`;if(cover&&cover!==p&&cover.startsWith(dir))ch.push({path:cover,del:true});ch.push({path:p,b64:u8b64(coverFile.data)});cover=p;coverAuto=false;}
       else if(!cover||coverAuto){const svg=decodeURIComponent(NC.genCover({id,color}).split(',')[1]);cover=`${dir}cover-auto.svg`;coverAuto=true;ch.push({path:cover,b64:b64enc(svg)});}
       const g={id,title,tagline:f('tagline').value.trim(),description:f('description').value.trim(),howto:f('howto').value.trim(),subject:f('subject').value.trim(),level:f('level').value.trim(),
-        topics:f('topics').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,10),makers:f('makers').value.trim(),added:old&&old.added||today(),updated:stamp,cover,coverAuto,color,featured,
+        topics:f('topics').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,10),makers:f('makers').value.trim(),orientation:f('orient').value||undefined,added:old&&old.added||today(),updated:stamp,cover,coverAuto,color,featured,
         order:old&&old.order!=null?old.order:list.reduce((m,x)=>Math.max(m,x.order||0),0)+1,entry};
       if(featured)for(const x of list)x.featured=false;
       const i=list.findIndex(x=>x.id===id);if(i>=0)list[i]=g;else list.push(g);
